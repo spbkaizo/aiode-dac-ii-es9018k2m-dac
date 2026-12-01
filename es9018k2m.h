@@ -66,6 +66,19 @@
 #define ES9018K2M_THD_C2			0x16	/* 2 bytes, LSB first */
 #define ES9018K2M_THD_C3			0x18	/* 2 bytes, LSB first */
 
+/* Programmable oversampling filter (revision V) */
+#define ES9018K2M_FIR_ADDR			0x1A	/* bit 7: stage 2, 6:0 index */
+#define ES9018K2M_FIR_COEFF			0x1B	/* 3 bytes, LSB first */
+#define ES9018K2M_FIR_CONTROL			0x1E
+#define ES9018K2M_FIR_STAGE2			0x80
+#define ES9018K2M_FIR_CTL_EN			0x01	/* use the custom filter */
+#define ES9018K2M_FIR_CTL_WE			0x02	/* coefficient write enable */
+#define ES9018K2M_FIR_CTL_EVEN			0x04	/* stage 2: 28 taps, not 27 */
+#define ES9018K2M_FIR_CTL_KEEP			(ES9018K2M_FIR_CTL_EN | ES9018K2M_FIR_CTL_EVEN)
+#define ES9018K2M_FIR1_COEFFS			128
+#define ES9018K2M_FIR2_COEFFS			16
+#define ES9018K2M_FIR_BYTES_PER_COEFF		3
+
 /* Bit fields */
 #define ES9018K2M_STATUS_LOCK			0x01
 #define ES9018K2M_STATUS_AUTOMUTE		0x02

@@ -35,6 +35,8 @@ struct es9018k2m_priv {
 	struct mutex mute_lock;		/* protects the two fields below */
 	bool stream_muted;
 	unsigned int user_mute;		/* mute bits chosen with the mixer */
+	/* The coefficient RAM cannot be read back, so keep what was loaded */
+	u8 fir[2][ES9018K2M_FIR1_COEFFS * ES9018K2M_FIR_BYTES_PER_COEFF];
 };
 
 static bool es9018k2m_writeable(struct device *dev, unsigned int reg)
@@ -206,6 +208,112 @@ static int es9018k2m_thd_put(struct snd_kcontrol *kcontrol,
 	.private_value = xreg,				\
 }
 
+/*
+ * Programmable oversampling filter.  Each stage is a bytes control holding
+ * 24-bit coefficients, three bytes each, least significant byte first.
+ * Stage 1 has 128 coefficients, stage 2 has 16 (only the first 14 are used).
+ * The chip bypasses the custom filter while its write enable bit is set, so
+ * the outputs are muted for the duration of a load.
+ */
+static unsigned int es9018k2m_fir_size(unsigned int stage)
+{
+	return (stage ? ES9018K2M_FIR2_COEFFS : ES9018K2M_FIR1_COEFFS) *
+	       ES9018K2M_FIR_BYTES_PER_COEFF;
+}
+
+static int es9018k2m_fir_info(struct snd_kcontrol *kcontrol,
+			      struct snd_ctl_elem_info *info)
+{
+	info->type = SNDRV_CTL_ELEM_TYPE_BYTES;
+	info->count = es9018k2m_fir_size(kcontrol->private_value);
+	return 0;
+}
+
+static int es9018k2m_fir_get(struct snd_kcontrol *kcontrol,
+			     struct snd_ctl_elem_value *uc)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct es9018k2m_priv *priv = snd_soc_component_get_drvdata(component);
+	unsigned int stage = kcontrol->private_value;
+
+	mutex_lock(&priv->mute_lock);
+	memcpy(uc->value.bytes.data, priv->fir[stage], es9018k2m_fir_size(stage));
+	mutex_unlock(&priv->mute_lock);
+
+	return 0;
+}
+
+/* Caller holds mute_lock */
+static int es9018k2m_fir_load(struct es9018k2m_priv *priv, unsigned int stage,
+			      const u8 *data)
+{
+	unsigned int ctl, i, n = es9018k2m_fir_size(stage) /
+				  ES9018K2M_FIR_BYTES_PER_COEFF;
+	int ret, ret2;
+
+	ret = regmap_update_bits(priv->regmap, ES9018K2M_GENERAL_SET,
+				 ES9018K2M_MUTE_MASK, ES9018K2M_MUTE_MASK);
+	if (ret)
+		return ret;
+
+	ret = regmap_read(priv->regmap, ES9018K2M_FIR_CONTROL, &ctl);
+	if (ret)
+		goto out;
+	ctl &= ES9018K2M_FIR_CTL_KEEP;
+
+	for (i = 0; i < n && !ret; i++) {
+		ret = regmap_write(priv->regmap, ES9018K2M_FIR_ADDR,
+				   (stage ? ES9018K2M_FIR_STAGE2 : 0) | i);
+		if (!ret)
+			ret = regmap_bulk_write(priv->regmap, ES9018K2M_FIR_COEFF,
+				data + i * ES9018K2M_FIR_BYTES_PER_COEFF,
+				ES9018K2M_FIR_BYTES_PER_COEFF);
+		if (!ret)
+			ret = regmap_write(priv->regmap, ES9018K2M_FIR_CONTROL,
+					   ctl | ES9018K2M_FIR_CTL_WE);
+	}
+
+	/* Always drop the write enable bit again */
+	ret2 = regmap_write(priv->regmap, ES9018K2M_FIR_CONTROL, ctl);
+	if (!ret)
+		ret = ret2;
+out:
+	ret2 = es9018k2m_apply_mute(priv);
+	return ret ? ret : ret2;
+}
+
+static int es9018k2m_fir_put(struct snd_kcontrol *kcontrol,
+			     struct snd_ctl_elem_value *uc)
+{
+	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
+	struct es9018k2m_priv *priv = snd_soc_component_get_drvdata(component);
+	unsigned int stage = kcontrol->private_value;
+	unsigned int size = es9018k2m_fir_size(stage);
+	int ret;
+
+	mutex_lock(&priv->mute_lock);
+	if (!memcmp(priv->fir[stage], uc->value.bytes.data, size)) {
+		mutex_unlock(&priv->mute_lock);
+		return 0;
+	}
+
+	ret = es9018k2m_fir_load(priv, stage, uc->value.bytes.data);
+	if (!ret)
+		memcpy(priv->fir[stage], uc->value.bytes.data, size);
+	mutex_unlock(&priv->mute_lock);
+
+	return ret ? ret : 1;
+}
+
+#define ES9018K2M_FIR(xname, xstage) {			\
+	.iface = SNDRV_CTL_ELEM_IFACE_MIXER,		\
+	.name = xname,					\
+	.info = es9018k2m_fir_info,			\
+	.get = es9018k2m_fir_get,			\
+	.put = es9018k2m_fir_put,			\
+	.private_value = xstage,			\
+}
+
 /* Read-only status: lock and automute flags, and the measured sample rate */
 static int es9018k2m_status_get(struct snd_kcontrol *kcontrol,
 				struct snd_ctl_elem_value *uc)
@@ -311,6 +419,19 @@ static SOC_VALUE_ENUM_SINGLE_DECL(es9018k2m_channel_enum,
 				  es9018k2m_channel_texts,
 				  es9018k2m_channel_values);
 
+/* GPIO pin functions; 3 (MCLK output) and the input modes are not offered */
+static const char * const es9018k2m_gpio_texts[] = {
+	"Automute", "DPLL Lock", "Minimum Volume", "Lock Interrupt",
+	"Automute Interrupt", "Lock or Automute Interrupt", "Low", "High"
+};
+static const unsigned int es9018k2m_gpio_values[] = { 0, 1, 2, 4, 5, 6, 7, 15 };
+static SOC_VALUE_ENUM_SINGLE_DECL(es9018k2m_gpio1_enum, ES9018K2M_GPIO_CONFIG,
+				  0, 0xf, es9018k2m_gpio_texts,
+				  es9018k2m_gpio_values);
+static SOC_VALUE_ENUM_SINGLE_DECL(es9018k2m_gpio2_enum, ES9018K2M_GPIO_CONFIG,
+				  4, 0xf, es9018k2m_gpio_texts,
+				  es9018k2m_gpio_values);
+
 /* Volume Scale: 0 dB down to -127.5 dB in 0.5 dB steps */
 static const DECLARE_TLV_DB_SCALE(volume_tlv, -12750, 50, 1);
 
@@ -338,6 +459,8 @@ static const struct snd_kcontrol_new es9018k2m_controls[] = {
 	SOC_SINGLE_RANGE("DPLL Bandwidth", ES9018K2M_DPLL, 4, 1, 15, 0),
 	SOC_SINGLE("Volume Ramp Time", ES9018K2M_DEEMPHASIS, 0, 7, 0),
 	SOC_SINGLE("Lock Loss Mute Switch", ES9018K2M_SOFT_START, 5, 1, 0),
+	SOC_SINGLE("Lock Loss Output Low Switch", ES9018K2M_SOFT_START, 6, 1, 0),
+	SOC_SINGLE("Soft Start Time", ES9018K2M_SOFT_START, 0, 20, 0),
 	SOC_SINGLE("Automute Time", ES9018K2M_AUTOMUTE_TIME, 0, 255, 0),
 	SOC_SINGLE_TLV("Automute Threshold", ES9018K2M_AUTOMUTE_LEVEL, 0, 127,
 		       1, automute_tlv),
@@ -349,6 +472,17 @@ static const struct snd_kcontrol_new es9018k2m_controls[] = {
 		   1, 1),
 	ES9018K2M_THD("THD 2nd Harmonic Coefficient", ES9018K2M_THD_C2),
 	ES9018K2M_THD("THD 3rd Harmonic Coefficient", ES9018K2M_THD_C3),
+
+	/* Custom oversampling filter; load both stages before enabling it */
+	SOC_SINGLE("Custom Filter Switch", ES9018K2M_FIR_CONTROL, 0, 1, 0),
+	SOC_SINGLE("Custom Filter Even Stage 2 Switch", ES9018K2M_FIR_CONTROL, 2,
+		   1, 0),
+	ES9018K2M_FIR("Custom Filter Stage 1 Coefficients", 0),
+	ES9018K2M_FIR("Custom Filter Stage 2 Coefficients", 1),
+
+	/* What the two GPIO pins signal; the board may route them to LEDs */
+	SOC_ENUM("GPIO1 Function", es9018k2m_gpio1_enum),
+	SOC_ENUM("GPIO2 Function", es9018k2m_gpio2_enum),
 
 	ES9018K2M_STATUS("DAC Locked", ES9018K2M_STATUS_LOCK),
 	ES9018K2M_STATUS("DAC Automuted", ES9018K2M_STATUS_AUTOMUTE),
