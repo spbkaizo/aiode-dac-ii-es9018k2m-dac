@@ -36,6 +36,8 @@ What the photos show, and what it means for the driver:
 - The headphone jack has its own TPA6133A2 amplifier, with no I2C or GPIO control.
 - The 100 MHz oscillator is on the board, so the DAC reclocks the Pi's audio asynchronously.
   The narrowest DPLL bandwidth rejects the most Pi clock noise.
+- Audio Science Review measured clipping at 0 dBFS; [what that means and what is still
+  unproven](docs/asr-review.md).
 - An infrared receiver sits next to the header; it is not part of the sound path.
 
 ## Mixer controls
