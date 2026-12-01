@@ -18,10 +18,31 @@ DKMS rebuilds the modules after each kernel update. Run as root from this direct
 
 The volume starts at -64 dB when the driver loads. Raise it with `alsamixer`.
 
+## The board
+
+![Annotated top view](images/board-annotated.jpg)
+
+More views are in [`images/`](images/): top, bottom, fitted to a Pi, and a close-up of the
+RCA output resistors and the clock. These are vendor product photos, kept here to identify
+the board; they belong to their owners.
+
+What the photos show, and what it means for the driver:
+
+- The RCA outputs come straight from the ES9018K2M through MELF resistor and capacitor
+  pairs. There is no output op-amp, so the DAC's full-scale output reaches the RCA sockets
+  (about 2.2 Vrms from the datasheet's 3.05 Vp-p per pin at 3.3 V). Audio Science Review
+  measured 2.3 V at 0 dBFS, clipping, and a clean output 6 dB lower. Keep the volume
+  below about -6 dB when using the RCA outputs.
+- The headphone jack has its own TPA6133A2 amplifier, with no I2C or GPIO control.
+- The 100 MHz oscillator is on the board, so the DAC reclocks the Pi's audio asynchronously.
+  The narrowest DPLL bandwidth rejects the most Pi clock noise.
+- An infrared receiver sits next to the header; it is not part of the sound path.
+
 ## Mixer controls
 
 `amixer -c es9018k2mdac` or `alsamixer -c es9018k2mdac`. Defaults are the chip's own,
-except the volume. `alsactl store` keeps your settings across reboots.
+except the volume and the DPLL bandwidth, which starts at its narrowest (the lowest jitter
+in measurements, with lock held at every rate). `alsactl store` keeps your settings across reboots.
 
 | Control | What it does |
 |---|---|
@@ -31,7 +52,7 @@ except the volume. `alsactl store` keeps your settings across reboots.
 | Deemphasis | For old pre-emphasised recordings; leave Off otherwise |
 | Channel Mode | Stereo, swapped, or one channel to both outputs |
 | Phase Invert | Invert polarity per output |
-| DPLL Bandwidth | Jitter rejection: lower rejects more; raise it if you hear dropouts |
+| DPLL Bandwidth | Jitter rejection: lower rejects more. Starts at 0, the narrowest; raise it only if you hear dropouts |
 | Volume Ramp Time | How slowly volume changes and mutes fade |
 | Lock Loss Mute | Mute if the DAC loses the incoming clock |
 | Automute Time, Threshold, Ramp Down | Mute on silence (time 0 = off) |
