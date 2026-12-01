@@ -3,16 +3,17 @@
 
 Based on information freely available from the internet and prior code.
 
-Modernized for kernel 6.1.69-v8+
+Targets Raspberry Pi kernels 6.1 and later. `es9018k2m.c` drives the DAC chip;
+the sound card itself is the kernel's `simple-audio-card`, described in the overlay.
 
-## Fixed Issues
+## Install
 
-- **CRITICAL**: Removed kernel panic caused by `mdelay(1500)` in atomic context - replaced with proper delayed workqueue
-- Replaced `mdelay()` with `msleep()` in probe function
-- Added `of_node_put()` to fix device tree node reference leak
-- Updated to modern I2C probe signature (single argument)
-- Converted to `devm_` managed resource functions for automatic cleanup
-- Removed deprecated `.owner` field from platform driver
-- Removed unused global variables
+DKMS rebuilds the modules after each kernel update. Run as root from this directory:
 
-The driver should now be safe to use without kernel panics.
+1. `apt install dkms device-tree-compiler linux-headers-rpi-v8`
+2. `dkms install .`
+3. `make dtbs install_dtb`
+4. Add `dtparam=i2c_arm=on` and `dtoverlay=es9018k2m-dac` to `/boot/firmware/config.txt`
+5. Reboot
+
+The volume starts at -64 dB when the driver loads. Raise it with `alsamixer`.

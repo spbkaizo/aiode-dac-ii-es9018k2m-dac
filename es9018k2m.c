@@ -19,375 +19,135 @@
 #include <linux/module.h>
 #include <linux/regmap.h>
 #include <linux/i2c.h>
-#include <linux/workqueue.h>
+#include <linux/version.h>
 #include <sound/soc.h>
 #include <sound/pcm_params.h>
 #include <sound/tlv.h>
 
 #include "es9018k2m.h"
 
-#define SABRE9018C2M_REG_64 0x40 // Register #64
-
-struct es9018k2m_priv {
-    struct regmap *regmap;
-    unsigned int fmt;
-    uint8_t volume1;
-    uint8_t volume2;
-    bool is_muted;
-    struct delayed_work unmute_work;
-    struct snd_soc_dai *dai;
-};
-
-/* SABRE9018Q2C Default Register Value */
-static const struct reg_default es9018k2m_reg_defaults[] = {
-	{ 0, 0x00 },
-	{ 1, 0x8c },
-	{ 4, 0x00 },
-	{ 5, 0x68 },
-	{ 6, 0x42 },
-	{ 7, 0x80 },
-	{ 8, 0x10 },
-	{ 9, 0x00 },
-	{ 10,0x00 },
-	{ 11,0x02 },
-	{ 12,0x5a },
-	{ 13,0x40 },
-	{ 14,0x8a },
-	{ 15,0x80 },
-	{ 16,0x80 },
-	{ 17,0xff },
-	{ 18,0xff },
-	{ 19,0xff },
-	{ 20,0x7f },
-	{ 21,0x00 },
-	{ 26,0x00 },
-	{ 27,0x00 },
-	{ 28,0x00 },
-	{ 29,0x00 },
-	{ 30,0x00 },
-};
-
-
 static bool es9018k2m_writeable(struct device *dev, unsigned int reg)
 {
-	if(reg > ES9018K2M_CACHEREGNUM)
-		return  0;
-	else if(reg == 0x2 || reg == 0x3)
-		return 0;
-	else
-		return 1;
+	/* Registers 2 and 3 are reserved */
+	return reg <= ES9018K2M_CACHEREGNUM && reg != 2 && reg != 3;
 }
 
 static bool es9018k2m_readable(struct device *dev, unsigned int reg)
 {
-	if(reg <= ES9018K2M_CACHEREGNUM && reg != 2 && reg !=3)
-		return 1;
-	else if(65 <= reg && reg <= 69)
-		return 1;
-	else if(70 <= reg && reg <= 93)
-		return 1;
-	else
-		return 0;
+	return es9018k2m_writeable(dev, reg) ||
+	       (reg >= ES9018K2M_CHIP_STATUS && reg <= ES9018K2M_MAX_REGISTER);
 }
 
 static bool es9018k2m_volatile(struct device *dev, unsigned int reg)
 {
-	return false;
+	/* Read-only status registers must never be served from the cache */
+	return reg >= ES9018K2M_CHIP_STATUS;
 }
 
-static int es9018k2m_mute(struct snd_soc_dai *dai, int mute)
+/*
+ * Use the chip's soft mute so that the user's volume setting is never
+ * overwritten.  The ASoC core calls this from process context, where
+ * sleeping I2C transfers are allowed.
+ */
+static int es9018k2m_mute_stream(struct snd_soc_dai *dai, int mute,
+				 int direction)
 {
-    struct snd_soc_component *component = dai->component;
-    struct es9018k2m_priv *es9018k2m = snd_soc_component_get_drvdata(component);
-    int ret, val;
+	int ret;
 
-    if (!es9018k2m) {
-        dev_err(component->dev, "Failed to get driver data\n");
-        return -EINVAL;
-    }
+	ret = snd_soc_component_update_bits(dai->component,
+					    ES9018K2M_GENERAL_SET,
+					    ES9018K2M_MUTE_MASK,
+					    mute ? ES9018K2M_MUTE_MASK : 0);
 
-    if (mute) {
-        if (!es9018k2m->is_muted) {
-            val = snd_soc_component_read(component, ES9018K2M_VOLUME1);
-            if (val < 0) return val;
-            es9018k2m->volume1 = val;
-
-            val = snd_soc_component_read(component, ES9018K2M_VOLUME2);
-            if (val < 0) return val;
-            es9018k2m->volume2 = val;
-
-            es9018k2m->is_muted = true;
-        }
-        ret = snd_soc_component_write(component, ES9018K2M_VOLUME1, 0xFF);
-        if (ret < 0) return ret;
-
-        ret = snd_soc_component_write(component, ES9018K2M_VOLUME2, 0xFF);
-        if (ret < 0) return ret;
-    } else {
-        ret = snd_soc_component_write(component, ES9018K2M_VOLUME1, es9018k2m->volume1);
-        if (ret < 0) return ret;
-
-        ret = snd_soc_component_write(component, ES9018K2M_VOLUME2, es9018k2m->volume2);
-        if (ret < 0) return ret;
-
-        es9018k2m->is_muted = false;
-    }
-    return 0;
+	return ret < 0 ? ret : 0;
 }
 
-static int es9018k2m_unmute(struct snd_soc_dai *dai)
-{
-    struct snd_soc_component *component = dai->component;
-    struct es9018k2m_priv *es9018k2m = snd_soc_component_get_drvdata(component);
-    int ret;
-
-    if (!es9018k2m) {
-        dev_err(component->dev, "Failed to get driver data\n");
-        return -EINVAL;
-    }
-
-    ret = snd_soc_component_write(component, ES9018K2M_VOLUME1, es9018k2m->volume1);
-    if (ret < 0) return ret;
-
-    ret = snd_soc_component_write(component, ES9018K2M_VOLUME2, es9018k2m->volume2);
-    if (ret < 0) return ret;
-
-    es9018k2m->is_muted = false;
-    return 0;
-}
-
-/* Volume Scale */
+/* Volume Scale: 0 dB down to -127.5 dB in 0.5 dB steps */
 static const DECLARE_TLV_DB_SCALE(volume_tlv, -12750, 50, 1);
 
 /* Control */
 static const struct snd_kcontrol_new es9018k2m_controls[] = {
-SOC_DOUBLE_R_TLV("Digital Playback Volume", ES9018K2M_VOLUME1, ES9018K2M_VOLUME2,
-		 0, 255, 1, volume_tlv),
+	SOC_DOUBLE_R_TLV("Digital Playback Volume", ES9018K2M_VOLUME1,
+			 ES9018K2M_VOLUME2, 0, 255, 1, volume_tlv),
 };
 
-
-static const uint32_t es9018k2m_dai_rates_master[] = {
-	44100, 48000, 88200, 96000, 176400, 192000
+static const unsigned int es9018k2m_dai_rates[] = {
+	8000, 11025, 16000, 22050, 32000, 44100, 48000, 64000, 88200, 96000,
+	176400, 192000, 352800, 384000
 };
 
-static const struct snd_pcm_hw_constraint_list constraints_master = {
-	.list  = es9018k2m_dai_rates_master,
-	.count = ARRAY_SIZE(es9018k2m_dai_rates_master),
+static const struct snd_pcm_hw_constraint_list es9018k2m_constraints = {
+	.list  = es9018k2m_dai_rates,
+	.count = ARRAY_SIZE(es9018k2m_dai_rates),
 };
 
-static const uint32_t es9018k2m_dai_rates_slave[] = {
-	8000, 11025, 16000, 22050, 32000,
-	44100, 48000, 64000, 88200, 96000, 176400, 192000, 352800, 384000
-};
-
-static const struct snd_pcm_hw_constraint_list constraints_slave = {
-	.list  = es9018k2m_dai_rates_slave,
-	.count = ARRAY_SIZE(es9018k2m_dai_rates_slave),
-};
-
-static int es9018k2m_dai_startup_master(
-        struct snd_pcm_substream *substream, struct snd_soc_dai *dai)
+static int es9018k2m_dai_startup(struct snd_pcm_substream *substream,
+				 struct snd_soc_dai *dai)
 {
-    //printk(KERN_INFO "Message: in es9018k2m_dai_startup_master");
-    struct snd_soc_component *component = dai->component;
-    int ret;
-
-    ret = snd_pcm_hw_constraint_list(substream->runtime,
-                    0, SNDRV_PCM_HW_PARAM_RATE, &constraints_master);
-    if (ret != 0) {
-        dev_err(component->dev, "Failed to setup rates constraints: %d\n", ret);
-        return ret;
-    }
-
-    ret = snd_pcm_hw_constraint_mask64(substream->runtime,
-                    SNDRV_PCM_HW_PARAM_FORMAT, SNDRV_PCM_FMTBIT_S32_LE);
-    if (ret != 0) {
-        dev_err(component->dev, "Failed to setup format constraints: %d\n", ret);
-    }
-
-    return ret;
+	return snd_pcm_hw_constraint_list(substream->runtime, 0,
+					  SNDRV_PCM_HW_PARAM_RATE,
+					  &es9018k2m_constraints);
 }
 
-static int es9018k2m_dai_startup_slave(
-        struct snd_pcm_substream *substream, struct snd_soc_dai *dai)
+static int es9018k2m_hw_params(struct snd_pcm_substream *substream,
+			       struct snd_pcm_hw_params *params,
+			       struct snd_soc_dai *dai)
 {
-    struct snd_soc_component *component = dai->component;
-    int ret;
+	struct snd_soc_component *component = dai->component;
+	unsigned int length, stop_div;
+	int ret;
 
-    ret = snd_pcm_hw_constraint_list(substream->runtime,
-                    0, SNDRV_PCM_HW_PARAM_RATE, &constraints_slave);
-    if (ret != 0) {
-        dev_err(component->dev, "Failed to setup rates constraints: %d\n", ret);
-    }
+	switch (params_format(params)) {
+	case SNDRV_PCM_FORMAT_S16_LE:
+		length = ES9018K2M_I2S_LENGTH_16;
+		break;
+	case SNDRV_PCM_FORMAT_S24_LE:
+		/* The Pi sends 48 bit clocks per frame, not 64 */
+		length = ES9018K2M_I2S_LENGTH_24;
+		break;
+	case SNDRV_PCM_FORMAT_S32_LE:
+		length = ES9018K2M_I2S_LENGTH_32;
+		break;
+	default:
+		return -EINVAL;
+	}
 
-    return ret;
-}
+	ret = snd_soc_component_update_bits(component, ES9018K2M_INPUT_CONFIG,
+					    ES9018K2M_I2S_LENGTH_MASK, length);
+	if (ret < 0)
+		return ret;
 
-static int es9018k2m_dai_startup(
-                struct snd_pcm_substream *substream, struct snd_soc_dai *dai)
-{
-	//printk(KERN_INFO "Message es9018k2m_dai_startup");
-    struct snd_soc_component *component = dai->component;
-    struct es9018k2m_priv *es9018k2m = snd_soc_component_get_drvdata(component);
+	/* The datasheet requires stop_div = 0 above 96 kHz */
+	stop_div = params_rate(params) > 96000 ? 0 : ES9018K2M_STOP_DIV_DEFAULT;
 
-    if (!es9018k2m) {
-        dev_err(component->dev, "Failed to get driver data\n");
-        return -EINVAL;
-    }
+	ret = snd_soc_component_update_bits(component, ES9018K2M_MASTER_MODE,
+					    ES9018K2M_STOP_DIV_MASK, stop_div);
 
-    es9018k2m_mute(dai, 1);
-
-    switch (es9018k2m->fmt & SND_SOC_DAIFMT_MASTER_MASK) {
-    case SND_SOC_DAIFMT_CBM_CFM:
-        return es9018k2m_dai_startup_master(substream, dai);
-
-    case SND_SOC_DAIFMT_CBS_CFS:
-        return es9018k2m_dai_startup_slave(substream, dai);
-
-    default:
-        return -EINVAL;
-    }
-}
-
-static int es9018k2m_hw_params(
-        struct snd_pcm_substream *substream, struct snd_pcm_hw_params *params,
-        struct snd_soc_dai *dai)
-{
-    struct snd_soc_component *component = dai->component;
-    int ret, iface;
-
-    ret = snd_soc_component_read(component, ES9018K2M_INPUT_CONFIG);
-    if (ret < 0)
-        return ret;
-
-    iface = ret & 0x3f;
-
-    switch (params_format(params)) {
-        case SNDRV_PCM_FORMAT_S16_LE:
-            iface |= 0x0;
-            break;
-        case SNDRV_PCM_FORMAT_S24_LE:
-            iface |= 0x80;
-            break;
-        case SNDRV_PCM_FORMAT_S32_LE:
-            iface |= 0x80;
-            break;
-        default:
-            return -EINVAL;
-    }
-
-    ret = snd_soc_component_write(component, ES9018K2M_INPUT_CONFIG, iface);
-    if (ret < 0)
-        return ret;
-
-    return 0;
+	return ret < 0 ? ret : 0;
 }
 
 static int es9018k2m_set_fmt(struct snd_soc_dai *dai, unsigned int fmt)
 {
-    struct snd_soc_component *component = dai->component;
-    struct es9018k2m_priv *es9018k2m = snd_soc_component_get_drvdata(component);
-
-    if (!es9018k2m) {
-        dev_err(component->dev, "Failed to get driver data\n");
-        return -EINVAL;
-    }
-
-    /* interface format */
-    switch (fmt & SND_SOC_DAIFMT_FORMAT_MASK) {
-    case SND_SOC_DAIFMT_I2S:
-        break;
-
-    case SND_SOC_DAIFMT_RIGHT_J:
-    case SND_SOC_DAIFMT_LEFT_J:
-    default:
-        return -EINVAL;
-    }
-
-    /* clock inversion */
-    if ((fmt & SND_SOC_DAIFMT_INV_MASK) != SND_SOC_DAIFMT_NB_NF) {
-        return -EINVAL;
-    }
-
-    /* Set Audio Data Format */
-    es9018k2m->fmt = fmt;
-
-    return 0;
-}
-
-
-static void es9018k2m_shutdown(struct snd_pcm_substream * substream, struct snd_soc_dai *dai)
-{
-	struct snd_soc_component *component = dai->component;
-	struct es9018k2m_priv *es9018k2m = snd_soc_component_get_drvdata(component);
-
-	/* Cancel any pending unmute work */
-	if (es9018k2m)
-		cancel_delayed_work_sync(&es9018k2m->unmute_work);
-
-	es9018k2m_mute(dai, 1);
-}
-
-static void es9018k2m_unmute_work_handler(struct work_struct *work)
-{
-	struct es9018k2m_priv *es9018k2m =
-		container_of(work, struct es9018k2m_priv, unmute_work.work);
-	struct snd_soc_dai *dai;
-	struct snd_soc_component *component;
-
-	/* Validate that dai and component are still valid */
-	dai = es9018k2m->dai;
-	if (!dai)
-		return;
-
-	component = dai->component;
-	if (!component)
-		return;
-
-	/* Unmute the DAC after the delay */
-	es9018k2m_unmute(dai);
-}
-
-static int es9018k2m_dai_trigger(struct snd_pcm_substream *substream, int cmd, struct snd_soc_dai *dai)
-{
-	struct snd_soc_component *component = dai->component;
-	struct es9018k2m_priv *es9018k2m = snd_soc_component_get_drvdata(component);
-	int ret = 0;
-
-	if (!es9018k2m)
+	if ((fmt & SND_SOC_DAIFMT_FORMAT_MASK) != SND_SOC_DAIFMT_I2S)
 		return -EINVAL;
 
-	switch(cmd)
-	{
-		case SNDRV_PCM_TRIGGER_START:
-		case SNDRV_PCM_TRIGGER_RESUME:
-		case SNDRV_PCM_TRIGGER_PAUSE_RELEASE:
-			/* Schedule unmute after 1.5 seconds instead of blocking */
-			es9018k2m->dai = dai;
-			schedule_delayed_work(&es9018k2m->unmute_work, msecs_to_jiffies(1500));
-			break;
-		case SNDRV_PCM_TRIGGER_STOP:
-		case SNDRV_PCM_TRIGGER_SUSPEND:
-		case SNDRV_PCM_TRIGGER_PAUSE_PUSH:
-			/* Cancel pending unmute (non-blocking, we're in atomic context) */
-			cancel_delayed_work(&es9018k2m->unmute_work);
-			es9018k2m_mute(dai, 1);
-			break;
-		default:
-			ret = -EINVAL;
-			break;
-	}
-	return ret;
+	if ((fmt & SND_SOC_DAIFMT_INV_MASK) != SND_SOC_DAIFMT_NB_NF)
+		return -EINVAL;
+
+	/* Only clock consumer mode is implemented */
+	if ((fmt & SND_SOC_DAIFMT_CLOCK_PROVIDER_MASK) != SND_SOC_DAIFMT_CBC_CFC)
+		return -EINVAL;
+
+	return 0;
 }
 
 static const struct snd_soc_dai_ops es9018k2m_dai_ops = {
-    .startup   = es9018k2m_dai_startup,
-    .hw_params = es9018k2m_hw_params,
-    .set_fmt   = es9018k2m_set_fmt,
-    .shutdown  = es9018k2m_shutdown,
-    .trigger   = es9018k2m_dai_trigger,
+	.startup         = es9018k2m_dai_startup,
+	.hw_params       = es9018k2m_hw_params,
+	.set_fmt         = es9018k2m_set_fmt,
+	.mute_stream     = es9018k2m_mute_stream,
+	.no_capture_mute = 1,
 };
-
 
 static struct snd_soc_dai_driver es9018k2m_dai = {
 	.name = "es9018k2m-dai",
@@ -395,117 +155,82 @@ static struct snd_soc_dai_driver es9018k2m_dai = {
 		.stream_name  = "Playback",
 		.channels_min = 2,
 		.channels_max = 2,
-		.rates = SNDRV_PCM_RATE_CONTINUOUS,
-		.rate_min = 8000,
-		.rate_max = 384000,
-		.formats      = SNDRV_PCM_FMTBIT_S16_LE | SNDRV_PCM_FMTBIT_S24_LE | \
-		    SNDRV_PCM_FMTBIT_S32_LE,
+		.rates        = SNDRV_PCM_RATE_CONTINUOUS,
+		.rate_min     = 8000,
+		.rate_max     = 384000,
+		.formats      = SNDRV_PCM_FMTBIT_S16_LE |
+				SNDRV_PCM_FMTBIT_S24_LE |
+				SNDRV_PCM_FMTBIT_S32_LE,
 	},
 	.ops = &es9018k2m_dai_ops,
 };
 
-static struct snd_soc_component_driver es9018k2m_component_driver = {
-    .controls         = es9018k2m_controls,
-    .num_controls     = ARRAY_SIZE(es9018k2m_controls),
+static const struct snd_soc_component_driver es9018k2m_component_driver = {
+	.controls     = es9018k2m_controls,
+	.num_controls = ARRAY_SIZE(es9018k2m_controls),
 };
 
-
-
+/*
+ * No reg_defaults: the chip keeps its registers across a warm reboot, so
+ * the cache has to be filled from the hardware.
+ */
 static const struct regmap_config es9018k2m_regmap = {
-	.reg_bits         = 8,
-	.val_bits         = 8,
-	.max_register     = 93,
-
-	.reg_defaults     = es9018k2m_reg_defaults,
-	.num_reg_defaults = ARRAY_SIZE(es9018k2m_reg_defaults),
-
-	.writeable_reg    = es9018k2m_writeable,
-	.readable_reg     = es9018k2m_readable,
-	.volatile_reg     = es9018k2m_volatile,
-
-	.cache_type       = REGCACHE_RBTREE,
+	.reg_bits      = 8,
+	.val_bits      = 8,
+	.max_register  = ES9018K2M_MAX_REGISTER,
+	.writeable_reg = es9018k2m_writeable,
+	.readable_reg  = es9018k2m_readable,
+	.volatile_reg  = es9018k2m_volatile,
+	.cache_type    = REGCACHE_RBTREE,
 };
-
-bool es9018k2m_check_chip_id(struct snd_soc_component *component)
-{
-	//printk(KERN_INFO "Message es9018k2m_check_chip_id");
-    int ret, chip_id;
-
-    ret = snd_soc_component_read(component, SABRE9018C2M_REG_64);
-    if (ret < 0) {
-	    //printk(KERN_INFO "Failed to read chip ID\n");
-        dev_err(component->dev, "Failed to read chip ID\n");
-        return false;
-    }
-
-    chip_id = (ret >> 2) & 0x07; // Extracting bits [4:2] for chip_id
-
-    if (chip_id == 0) { // 3’d0 corresponds to SABRE9018C2M
-        return true;
-    } else {
-        return false;
-    }
-}
-
-EXPORT_SYMBOL_GPL(es9018k2m_check_chip_id);
-
-static int es9018k2m_probe(struct device *dev, struct regmap *regmap)
-{
-	//printk(KERN_INFO "Message es9018k2m_probe");
-    struct es9018k2m_priv *es9018k2m;
-    int ret;
-
-    es9018k2m = devm_kzalloc(dev, sizeof(*es9018k2m), GFP_KERNEL);
-    if (!es9018k2m) {
-        dev_err(dev, "devm_kzalloc failed");
-        return -ENOMEM;
-    }
-
-    es9018k2m->regmap = regmap;
-    es9018k2m->volume1 = 0x80;  /* Default volume from reg_defaults */
-    es9018k2m->volume2 = 0x80;  /* Default volume from reg_defaults */
-    es9018k2m->is_muted = false;
-    INIT_DELAYED_WORK(&es9018k2m->unmute_work, es9018k2m_unmute_work_handler);
-    dev_set_drvdata(dev, es9018k2m);
-
-    ret = devm_snd_soc_register_component(dev, &es9018k2m_component_driver,
-                                          &es9018k2m_dai, 1);
-    if (ret != 0) {
-        dev_err(dev, "Failed to register component: %d\n", ret);
-        return ret;
-    }
-
-    return 0;
-}
-
-static void es9018k2m_remove(struct device *dev)
-{
-    struct es9018k2m_priv *es9018k2m = dev_get_drvdata(dev);
-
-    if (es9018k2m)
-        cancel_delayed_work_sync(&es9018k2m->unmute_work);
-}
-
-
 
 static int es9018k2m_i2c_probe(struct i2c_client *i2c)
 {
-	//printk(KERN_INFO "Message es9018k2m_i2c_probe");
+	struct device *dev = &i2c->dev;
 	struct regmap *regmap;
+	unsigned int status, chip_id;
+	int ret;
 
 	regmap = devm_regmap_init_i2c(i2c, &es9018k2m_regmap);
-	if (IS_ERR(regmap)) {
+	if (IS_ERR(regmap))
 		return PTR_ERR(regmap);
-	}
 
-	return es9018k2m_probe(&i2c->dev, regmap);
+	ret = regmap_read(regmap, ES9018K2M_CHIP_STATUS, &status);
+	if (ret)
+		return dev_err_probe(dev, ret, "no response from chip\n");
+
+	chip_id = (status & ES9018K2M_CHIP_ID_MASK) >> ES9018K2M_CHIP_ID_SHIFT;
+	if (chip_id != ES9018K2M_CHIP_ID)
+		dev_warn(dev, "unexpected chip id %u\n", chip_id);
+
+	/* Stay muted until a stream starts */
+	ret = regmap_update_bits(regmap, ES9018K2M_GENERAL_SET,
+				 ES9018K2M_MUTE_MASK, ES9018K2M_MUTE_MASK);
+	if (ret)
+		return ret;
+
+	/*
+	 * Only I2S is wired up.  Left to auto-detect, the chip can take a
+	 * stream for DSD and play noise.
+	 */
+	ret = regmap_update_bits(regmap, ES9018K2M_INPUT_CONFIG,
+				 ES9018K2M_INPUT_SELECT_MASK,
+				 ES9018K2M_INPUT_SELECT_I2S);
+	if (ret)
+		return ret;
+
+	/* The chip powers up at 0 dB (full scale); start much quieter */
+	ret = regmap_write(regmap, ES9018K2M_VOLUME1, ES9018K2M_VOLUME_INIT);
+	if (ret)
+		return ret;
+
+	ret = regmap_write(regmap, ES9018K2M_VOLUME2, ES9018K2M_VOLUME_INIT);
+	if (ret)
+		return ret;
+
+	return devm_snd_soc_register_component(dev, &es9018k2m_component_driver,
+					       &es9018k2m_dai, 1);
 }
-
-static void es9018k2m_i2c_remove(struct i2c_client *i2c)
-{
-	es9018k2m_remove(&i2c->dev);
-}
-
 
 static const struct i2c_device_id es9018k2m_i2c_id[] = {
 	{ "es9018k2m", },
@@ -518,18 +243,22 @@ static const struct of_device_id es9018k2m_of_match[] = {
 	{ }
 };
 MODULE_DEVICE_TABLE(of, es9018k2m_of_match);
+
 static struct i2c_driver es9018k2m_i2c_driver = {
-    .driver = {
-        .name = "es9018k2m-i2c",
-        .of_match_table = of_match_ptr(es9018k2m_of_match),
-    },
-    .probe = es9018k2m_i2c_probe,
-    .remove = es9018k2m_i2c_remove,
-    .id_table = es9018k2m_i2c_id,
+	.driver = {
+		.name = "es9018k2m-i2c",
+		.of_match_table = es9018k2m_of_match,
+	},
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
+	.probe_new = es9018k2m_i2c_probe,
+#else
+	.probe = es9018k2m_i2c_probe,
+#endif
+	.id_table = es9018k2m_i2c_id,
 };
 module_i2c_driver(es9018k2m_i2c_driver);
 
-
 MODULE_DESCRIPTION("AIODE DAC II codec driver");
-MODULE_AUTHOR("Simon B <simonb@kaizo.org>, Satoru Kawase <satoru.kawase@gmail.com>");
+MODULE_AUTHOR("Simon B <simonb@kaizo.org>");
+MODULE_AUTHOR("Satoru Kawase <satoru.kawase@gmail.com>");
 MODULE_LICENSE("GPL");

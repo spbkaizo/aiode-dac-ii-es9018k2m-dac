@@ -1,16 +1,27 @@
-// Definitions for ES9018K2M-DAC
+// Aoide DAC II (ES9018K2M): Pi provides the I2S clocks, DAC control on I2C
 /dts-v1/;
 /plugin/;
 
 / {
-	compatible = "brcm,bcm2708";
+	compatible = "brcm,bcm2835";
 
 	fragment@0 {
 		target = <&sound>;
-		frag0: __overlay__ {
-			compatible = "nobody,es9018k2m-dac";
-			i2s-controller = <&i2s>;
+		__overlay__ {
+			compatible = "simple-audio-card";
+			simple-audio-card,name = "es9018k2m_dac";
+			simple-audio-card,format = "i2s";
+			simple-audio-card,bitclock-master = <&cpu_dai>;
+			simple-audio-card,frame-master = <&cpu_dai>;
 			status = "okay";
+
+			cpu_dai: simple-audio-card,cpu {
+				sound-dai = <&i2s>;
+			};
+
+			simple-audio-card,codec {
+				sound-dai = <&es9018k2m>;
+			};
 		};
 	};
 
@@ -28,11 +39,10 @@
 			#size-cells = <0>;
 			status = "okay";
 
-			sabre9018q2c@48 {
+			es9018k2m: es9018k2m@48 {
 				#sound-dai-cells = <0>;
 				compatible = "ess,es9018k2m";
 				reg = <0x48>;
-				status = "okay";
 			};
 		};
 	};

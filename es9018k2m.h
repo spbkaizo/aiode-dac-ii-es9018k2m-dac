@@ -56,6 +56,30 @@
 
 #define ES9018K2M_CACHEREGNUM 	0x1E
 
+#define ES9018K2M_MASTER_MODE			ES9018K2M_V_MODE_CONTROL
+
+/* Read-only status registers */
+#define ES9018K2M_CHIP_STATUS			0x40
+#define ES9018K2M_MAX_REGISTER			0x5D
+
+/* Bit fields */
+#define ES9018K2M_I2S_LENGTH_MASK		0xC0
+#define ES9018K2M_I2S_LENGTH_16			0x00
+#define ES9018K2M_I2S_LENGTH_24			0x40
+#define ES9018K2M_I2S_LENGTH_32			0x80
+/* auto_input_select off, input_select I2S */
+#define ES9018K2M_INPUT_SELECT_MASK		0x0F
+#define ES9018K2M_INPUT_SELECT_I2S		0x00
+#define ES9018K2M_MUTE_MASK			0x03
+#define ES9018K2M_STOP_DIV_MASK			0x0F
+#define ES9018K2M_STOP_DIV_DEFAULT		0x05
+#define ES9018K2M_CHIP_ID_MASK			0x1C
+#define ES9018K2M_CHIP_ID_SHIFT			2
+#define ES9018K2M_CHIP_ID			4
+
+/* Attenuation in 0.5 dB steps: 0x80 is -64 dB */
+#define ES9018K2M_VOLUME_INIT			0x80
+
 #define ES9018K2M_SYSCLK_MCLK 1
 
 #endif
