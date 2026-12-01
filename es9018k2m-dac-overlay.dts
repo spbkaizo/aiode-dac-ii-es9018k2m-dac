@@ -5,6 +5,18 @@
 / {
 	compatible = "brcm,bcm2835";
 
+	/* The board's 100 MHz oscillator */
+	fragment@3 {
+		target-path = "/";
+		__overlay__ {
+			es9018k2m_mclk: es9018k2m-mclk {
+				compatible = "fixed-clock";
+				#clock-cells = <0>;
+				clock-frequency = <100000000>;
+			};
+		};
+	};
+
 	fragment@0 {
 		target = <&sound>;
 		__overlay__ {
@@ -43,6 +55,7 @@
 				#sound-dai-cells = <0>;
 				compatible = "ess,es9018k2m";
 				reg = <0x48>;
+				clocks = <&es9018k2m_mclk>;
 			};
 		};
 	};

@@ -62,7 +62,14 @@
 #define ES9018K2M_CHIP_STATUS			0x40
 #define ES9018K2M_MAX_REGISTER			0x5D
 
+#define ES9018K2M_DPLL_RATIO			0x42	/* 4 bytes, LSB first */
+#define ES9018K2M_THD_C2			0x16	/* 2 bytes, LSB first */
+#define ES9018K2M_THD_C3			0x18	/* 2 bytes, LSB first */
+
 /* Bit fields */
+#define ES9018K2M_STATUS_LOCK			0x01
+#define ES9018K2M_STATUS_AUTOMUTE		0x02
+#define ES9018K2M_SOFT_START_BIT		0x80
 #define ES9018K2M_I2S_LENGTH_MASK		0xC0
 #define ES9018K2M_I2S_LENGTH_16			0x00
 #define ES9018K2M_I2S_LENGTH_24			0x40
