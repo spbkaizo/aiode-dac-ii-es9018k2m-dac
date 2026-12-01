@@ -63,6 +63,8 @@
 #define ES9018K2M_MAX_REGISTER			0x5D
 
 #define ES9018K2M_DPLL_RATIO			0x42	/* 4 bytes, LSB first */
+#define ES9018K2M_DPLL_BW_I2S_MASK		0xF0
+#define ES9018K2M_DPLL_BW_I2S_LOWEST		0x10
 #define ES9018K2M_THD_C2			0x16	/* 2 bytes, LSB first */
 #define ES9018K2M_THD_C3			0x18	/* 2 bytes, LSB first */
 

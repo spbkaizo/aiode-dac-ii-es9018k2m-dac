@@ -438,7 +438,7 @@ static const DECLARE_TLV_DB_SCALE(volume_tlv, -12750, 50, 1);
 /* Automute threshold in 1 dB steps below full scale */
 static const DECLARE_TLV_DB_SCALE(automute_tlv, -12700, 100, 0);
 
-/* Controls.  Every default is the chip's power-on setting. */
+/* Controls.  Defaults are the chip's, except volume and DPLL bandwidth. */
 static const struct snd_kcontrol_new es9018k2m_controls[] = {
 	SOC_DOUBLE_R_TLV("Digital Playback Volume", ES9018K2M_VOLUME1,
 			 ES9018K2M_VOLUME2, 0, 255, 1, volume_tlv),
@@ -669,6 +669,17 @@ static int es9018k2m_i2c_probe(struct i2c_client *i2c)
 	ret = regmap_update_bits(regmap, ES9018K2M_INPUT_CONFIG,
 				 ES9018K2M_INPUT_SELECT_MASK,
 				 ES9018K2M_INPUT_SELECT_I2S);
+	if (ret)
+		return ret;
+
+	/*
+	 * Narrowest DPLL bandwidth.  The Pi's I2S clock wanders by tens of ppm
+	 * at the chip's default setting, and only about 1 ppm at the lowest;
+	 * lock is still held at every rate from 8 kHz to 384 kHz.
+	 */
+	ret = regmap_update_bits(regmap, ES9018K2M_DPLL,
+				 ES9018K2M_DPLL_BW_I2S_MASK,
+				 ES9018K2M_DPLL_BW_I2S_LOWEST);
 	if (ret)
 		return ret;
 
