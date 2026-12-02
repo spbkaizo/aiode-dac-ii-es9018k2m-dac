@@ -19,13 +19,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [firgen, upsample]
+        tool: [dacctl, firgen, upsample]
     defaults:
       run:
         working-directory: tools/${{ matrix.tool }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: tools/${{ matrix.tool }}/go.mod
       - name: gofmt
@@ -37,8 +37,8 @@ jobs:
     name: Generated filter scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: tools/firgen/go.mod
       - name: Regenerate
@@ -55,7 +55,7 @@ jobs:
     name: Device tree overlay
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler
       - run: make dtbs
 
@@ -63,15 +63,41 @@ jobs:
     name: Debian package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler lintian
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/dacctl/go.mod
       - run: packaging/build-deb.sh 0.0.0~ci dist
       - run: |
-          dpkg-deb --info dist/*.deb
-          dpkg-deb --contents dist/*.deb
+          for arch in arm64 armhf amd64; do
+            packaging/build-tools-deb.sh 0.0.0~ci "$arch" dist
+          done
+      - run: |
+          for deb in dist/*.deb; do
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb"
+          done
       - name: lintian (advisory)
         continue-on-error: true
         run: lintian dist/*.deb
+
+  package-test:
+    name: Package install, upgrade, removal (vfat boot)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/dacctl/go.mod
+      - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler dkms dosfstools alsa-utils
+      - name: Build two versions
+        run: |
+          for v in 0.0.1~ci 0.0.2~ci; do
+            packaging/build-deb.sh "$v" "dist/$v"
+            packaging/build-tools-deb.sh "$v" amd64 "dist/$v"
+          done
+      - run: sudo CI=true packaging/test-deb.sh dist/0.0.1~ci dist/0.0.2~ci
 
   module:
     name: Kernel module (${{ matrix.branch }})
@@ -92,7 +118,7 @@ jobs:
       ARCH: arm64
       CROSS_COMPILE: aarch64-linux-gnu-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain
         run: |
           sudo apt-get update
@@ -105,7 +131,7 @@ jobs:
       - name: Build the module (warnings are errors)
         # modules_prepare has no full symbol table, so unresolved symbols only warn
         run: make KDIR="$RUNNER_TEMP/linux" KBUILD_MODPOST_WARN=1 KCFLAGS=-Werror all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: es9018k2m-${{ matrix.branch }}
           path: es9018k2m.ko
@@ -118,7 +144,7 @@ jobs:
     name: Markdown links
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: lycheeverse/lychee-action@v2
         with:
           args: --offline --no-progress README.md docs tools CONTRIBUTING.md

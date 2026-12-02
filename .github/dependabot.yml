@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule: {interval: monthly}
   - package-ecosystem: gomod
+    directory: /tools/dacctl
+    schedule: {interval: monthly}
+  - package-ecosystem: gomod
     directory: /tools/firgen
     schedule: {interval: monthly}
   - package-ecosystem: gomod
