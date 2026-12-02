@@ -112,7 +112,7 @@ comfortable level otherwise.
 All of the chip's features are mixer controls. The main ones, in `amixer -c es9018k2mdac`:
 `DSP Filter Shape` (three filter shapes), `IIR Filter Bandwidth`, `Deemphasis`,
 `DPLL Bandwidth` (the default is already the narrowest), `Channel Mode`, and
-`Phase Invert Switch`. See the controls table in the [README](../README.md).
+`Phase Invert Switch`. Custom filters (experimental) are in [`filters.md`](filters.md). See the controls table in the [README](../README.md).
 
 ## Volumio (not tested with this driver)
 
@@ -162,5 +162,6 @@ Anything that outputs to ALSA works once the card is visible. Examples:
 ## Other docs
 
 - [`asr-review.md`](asr-review.md): the Audio Science Review measurements and what they mean.
+- [`filters.md`](filters.md): experimental custom oversampling filters and how to load them.
 - [`hardware.md`](hardware.md): the reverse-engineered board layout and measurements so far.
 - The repository's README: the full list of mixer controls and the custom filter loader.
