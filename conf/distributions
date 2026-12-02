@@ -1,0 +1,7 @@
+Origin: es9018k2m
+Label: es9018k2m
+Codename: stable
+Architectures: arm64 armhf amd64
+Components: main
+Description: ES9018K2M driver for the Aoide DAC II
+SignWith: C78A84F6BE605FCFD7EFDEEA0B050BDBEF9A3B97
