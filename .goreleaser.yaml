@@ -2,6 +2,13 @@ version: 2
 project_name: es9018k2m
 
 builds:
+  - id: dacctl
+    dir: tools/dacctl
+    main: .
+    binary: dacctl
+    env: [CGO_ENABLED=0]
+    goos: [linux]
+    goarch: [arm64, amd64]
   - id: firgen
     dir: tools/firgen
     main: .
@@ -22,6 +29,11 @@ builds:
       - {goos: darwin, goarch: amd64}
 
 archives:
+  - id: dacctl
+    ids: [dacctl]
+    formats: [tar.gz]
+    name_template: "dacctl_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE]
   - id: firgen
     ids: [firgen]
     formats: [tar.gz]

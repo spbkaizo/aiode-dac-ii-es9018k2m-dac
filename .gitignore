@@ -13,6 +13,7 @@ modules.order
 *.dtbo
 
 # go tool builds and releases
+tools/dacctl/dacctl
 tools/firgen/firgen
 tools/upsample/upsample
 dist/
