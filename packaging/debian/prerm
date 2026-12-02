@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+VERSION=@VERSION@
+
+case "$1" in
+remove | upgrade | deconfigure)
+	dkms remove -m es9018k2m -v "$VERSION" --all >/dev/null 2>&1 || true
+	;;
+esac
+exit 0

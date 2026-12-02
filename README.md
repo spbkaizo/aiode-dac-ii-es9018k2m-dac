@@ -1,6 +1,15 @@
 
 # es9018k2m kernel module
 
+[![CI](https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac/actions/workflows/ci.yml/badge.svg)](https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/spbkaizo/aiode-dac-ii-es9018k2m-dac?include_prereleases&sort=semver)](https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac/releases)
+[![License: GPL v2](https://img.shields.io/badge/license-GPL--2.0-blue.svg)](LICENSE)
+[![Go](https://img.shields.io/github/go-mod/go-version/spbkaizo/aiode-dac-ii-es9018k2m-dac?filename=tools%2Ffirgen%2Fgo.mod&label=tools)](tools/)
+![Kernel](https://img.shields.io/badge/kernel-6.1%20to%206.18-informational)
+![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-4B-c51a4a)
+![DKMS](https://img.shields.io/badge/DKMS-supported-success)
+![Chip](https://img.shields.io/badge/DAC-ES9018K2M-lightgrey)
+
 Based on information freely available from the internet and prior code.
 
 Targets Raspberry Pi kernels 6.1 and later. `es9018k2m.c` drives the DAC chip;
@@ -10,13 +19,46 @@ the sound card itself is the kernel's `simple-audio-card`, described in the over
 
 New here? See the [getting started guide](docs/getting-started.md) (Raspberry Pi OS, Volumio, AirPlay, troubleshooting).
 
-DKMS rebuilds the modules after each kernel update. Run as root from this directory:
+**From the APT repository** (signed; available once the first release is published):
+
+    sudo curl -fsSL https://spbkaizo.github.io/aiode-dac-ii-es9018k2m-dac/key.asc \
+        -o /etc/apt/keyrings/es9018k2m.asc
+    echo "deb [signed-by=/etc/apt/keyrings/es9018k2m.asc] https://spbkaizo.github.io/aiode-dac-ii-es9018k2m-dac stable main" | \
+        sudo tee /etc/apt/sources.list.d/es9018k2m.list
+    sudo apt update && sudo apt install es9018k2m-dkms
+
+**From a release:** download `es9018k2m-dkms_<version>_all.deb` from the
+[releases page](https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac/releases) and
+`sudo apt install ./es9018k2m-dkms_*.deb`.
+
+The repository key's fingerprint is `C78A 84F6 BE60 5FCF D7EF  DEEA 0B05 0BDB EF9A 3B97`.
+
+Either way, then add `dtparam=i2c_arm=on` and `dtoverlay=es9018k2m-dac` to
+`/boot/firmware/config.txt` and reboot. The package installs the DKMS source (rebuilt after
+each kernel update), the compiled overlay, and an example `asound.conf` under
+`/usr/share/doc/es9018k2m-dkms/examples/`.
+
+**From source.** DKMS rebuilds the modules after each kernel update. Run as root from this directory:
 
 1. `apt install dkms device-tree-compiler linux-headers-rpi-v8`
 2. `dkms install .`
 3. `make dtbs install_dtb`
 4. Add `dtparam=i2c_arm=on` and `dtoverlay=es9018k2m-dac` to `/boot/firmware/config.txt`
 5. Reboot
+
+## Tools
+
+`firgen` (custom filter generator) and `upsample` (software 8x upsampler) are Go programs
+in [`tools/`](tools/). Release archives for Linux (arm64, amd64) and macOS (arm64) are on the
+releases page, with `SHA256SUMS`; or build them with `go build` in each directory.
+
+## Status
+
+| Verified on a Pi 4B (kernel 6.18) | Not yet verified |
+|---|---|
+| Driver loads, card appears, mixer controls work | Sound of the custom filters (assumptions A1 to A3 in [docs/filters.md](docs/filters.md)) |
+| Custom filter load path: `sharp-44` and `nos-44` load without errors | Whether the Pi's I2S clock runs at 352.8/384 kHz for the oversampling bypass |
+| A 1 kHz tone plays through `sharp` and the DAC stays locked | Output level and impedance (see [docs/hardware.md](docs/hardware.md)) |
 
 The volume starts at -64 dB when the driver loads. Raise it with `alsamixer`.
 

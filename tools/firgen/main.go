@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
 // Command firgen writes loader scripts for the ES9018K2M custom oversampling
 // filters. The scaling and stage split are assumptions, not documented by ESS;
 // see docs/filters.md before trusting the output.

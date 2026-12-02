@@ -21,6 +21,11 @@ that matches your software.
 
 Run as root on the Pi.
 
+**Quick way:** once a release exists, `apt install ./es9018k2m-dkms_*.deb` (from the
+[releases page](https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac/releases)) does steps 1
+to 4 below; then do steps 5 and 6. The package's postinst prints the two `config.txt` lines.
+The manual steps follow.
+
 1. Install the build tools and kernel headers:
    `apt install git dkms device-tree-compiler linux-headers-rpi-v8`
 2. Get the code:

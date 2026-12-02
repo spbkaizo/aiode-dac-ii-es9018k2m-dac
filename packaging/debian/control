@@ -1,0 +1,14 @@
+Package: es9018k2m-dkms
+Version: @VERSION@
+Section: sound
+Priority: optional
+Architecture: all
+Depends: dkms, raspberrypi-kernel-headers | linux-headers-rpi-v8 | linux-headers-rpi-2712
+Maintainer: Simon B <simonb@kaizo.org>
+Homepage: https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac
+Description: ES9018K2M ASoC codec driver and overlay for the Aoide DAC II
+ DKMS source for the ES9018K2M codec driver, plus the device-tree overlay
+ (es9018k2m-dac) for the Aoide DAC II Raspberry Pi HAT. The module is rebuilt
+ for each installed kernel. Add dtparam=i2c_arm=on and dtoverlay=es9018k2m-dac
+ to /boot/firmware/config.txt and reboot. An example asound.conf that makes the
+ DAC the default card is in /usr/share/doc/es9018k2m-dkms/examples.

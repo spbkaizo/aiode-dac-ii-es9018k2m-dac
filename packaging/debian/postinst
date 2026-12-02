@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+VERSION=@VERSION@
+
+if [ "$1" = configure ]; then
+	dkms add -m es9018k2m -v "$VERSION" >/dev/null 2>&1 || true
+	# Build for the running kernel now; later kernels are handled by dkms itself.
+	# Missing headers must not leave the package half configured.
+	dkms install -m es9018k2m -v "$VERSION" ||
+		echo "es9018k2m-dkms: build failed; install the kernel headers and run: dkms install es9018k2m/$VERSION" >&2
+	echo "es9018k2m-dkms: add 'dtparam=i2c_arm=on' and 'dtoverlay=es9018k2m-dac' to /boot/firmware/config.txt, then reboot." >&2
+fi
+exit 0

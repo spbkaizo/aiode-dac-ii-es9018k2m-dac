@@ -1,0 +1,48 @@
+version: 2
+project_name: es9018k2m
+
+builds:
+  - id: firgen
+    dir: tools/firgen
+    main: .
+    binary: firgen
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin]
+    goarch: [arm64, amd64]
+    ignore:
+      - {goos: darwin, goarch: amd64}
+  - id: upsample
+    dir: tools/upsample
+    main: .
+    binary: upsample
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin]
+    goarch: [arm64, amd64]
+    ignore:
+      - {goos: darwin, goarch: amd64}
+
+archives:
+  - id: firgen
+    ids: [firgen]
+    formats: [tar.gz]
+    name_template: "firgen_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, tools/firgen/README.md]
+  - id: upsample
+    ids: [upsample]
+    formats: [tar.gz]
+    name_template: "upsample_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE]
+
+checksum:
+  name_template: SHA256SUMS
+  extra_files:
+    - glob: ./dist-extra/*.deb
+
+release:
+  extra_files:
+    - glob: ./dist-extra/*.deb
+
+changelog:
+  use: github
+  filters:
+    exclude: ["^Merge "]

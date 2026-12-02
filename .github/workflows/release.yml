@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    name: Build the .deb
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler
+      - run: packaging/build-deb.sh "${GITHUB_REF_NAME#v}" dist-extra
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist-extra/*.deb
+
+  release:
+    name: GitHub Release (tools, checksums, .deb)
+    needs: deb
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/firgen/go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+          path: dist-extra
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  apt:
+    name: Publish to the APT repository
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      HAVE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY != '' }}
+    steps:
+      - name: Skip without a signing key
+        if: env.HAVE_KEY != 'true'
+        run: echo "APT_GPG_PRIVATE_KEY is not set; skipping the APT repository."
+      - uses: actions/checkout@v4
+        if: env.HAVE_KEY == 'true'
+      - uses: actions/download-artifact@v4
+        if: env.HAVE_KEY == 'true'
+        with:
+          name: deb
+          path: dist-extra
+      - name: Build and publish the repository
+        if: env.HAVE_KEY == 'true'
+        env:
+          GPG_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y reprepro
+          echo "$GPG_KEY" | gpg --batch --import
+          FPR=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+
+          repo=$(git remote get-url origin)
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --branch gh-pages --depth 1 "$repo" "$RUNNER_TEMP/pages"
+          else
+            git init "$RUNNER_TEMP/pages"
+            git -C "$RUNNER_TEMP/pages" checkout -b gh-pages
+          fi
+          cd "$RUNNER_TEMP/pages"
+
+          mkdir -p conf
+          cat > conf/distributions <<EOT
+          Origin: es9018k2m
+          Label: es9018k2m
+          Codename: stable
+          Architectures: all arm64 armhf amd64
+          Components: main
+          Description: ES9018K2M driver for the Aoide DAC II
+          SignWith: $FPR
+          EOT
+          reprepro -b . includedeb stable "$GITHUB_WORKSPACE"/dist-extra/*.deb
+          gpg --armor --export "$FPR" > key.asc
+          touch .nojekyll
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "APT repository for $GITHUB_REF_NAME"
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
