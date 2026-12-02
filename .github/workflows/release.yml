@@ -37,7 +37,7 @@ jobs:
         with:
           name: deb
           path: dist-extra
-      - uses: goreleaser/goreleaser-action@v6
+      - uses: goreleaser/goreleaser-action@v7
         with:
           version: "~> v2"
           args: release --clean
