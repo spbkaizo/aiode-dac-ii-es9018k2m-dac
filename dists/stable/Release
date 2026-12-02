@@ -1,37 +1,37 @@
 Origin: es9018k2m
 Label: es9018k2m
 Codename: stable
-Date: Wed, 02 Dec 2026 17:16:50 UTC
+Date: Wed, 02 Dec 2026 21:40:03 UTC
 Architectures: arm64 armhf amd64
 Components: main
 Description: ES9018K2M driver for the Aoide DAC II
 MD5Sum:
- 52fe20c95d65ee2b989fc1ccaa7abd1c 978 main/binary-arm64/Packages
- d51a4b58a1ac375ef11504c360bc9678 611 main/binary-arm64/Packages.gz
+ cb015240b41eb551191c8461d7ec5a76 978 main/binary-arm64/Packages
+ 29831042d67a697b4d0b012676dc20a4 615 main/binary-arm64/Packages.gz
  302e3395001c6b5d4988834006443f91 122 main/binary-arm64/Release
- 52fe20c95d65ee2b989fc1ccaa7abd1c 978 main/binary-armhf/Packages
- d51a4b58a1ac375ef11504c360bc9678 611 main/binary-armhf/Packages.gz
+ cb015240b41eb551191c8461d7ec5a76 978 main/binary-armhf/Packages
+ 29831042d67a697b4d0b012676dc20a4 615 main/binary-armhf/Packages.gz
  3f2f388c278efa83eab154d030401a8d 122 main/binary-armhf/Release
- 52fe20c95d65ee2b989fc1ccaa7abd1c 978 main/binary-amd64/Packages
- d51a4b58a1ac375ef11504c360bc9678 611 main/binary-amd64/Packages.gz
+ cb015240b41eb551191c8461d7ec5a76 978 main/binary-amd64/Packages
+ 29831042d67a697b4d0b012676dc20a4 615 main/binary-amd64/Packages.gz
  a5832f8ad4d304cb585d2d0f0ca48fb2 122 main/binary-amd64/Release
 SHA1:
- b2e0220844d61009a28eeb5e4711ca70e1eb8a3a 978 main/binary-arm64/Packages
- adeec2d5a4efcd9732cba62e36a1d4f1f0944582 611 main/binary-arm64/Packages.gz
+ 67f3a213f9d9d9cec833a6c8f2650662326685c8 978 main/binary-arm64/Packages
+ 9827c2fe44734ef370154923b8323f8314593486 615 main/binary-arm64/Packages.gz
  4500106f3920938451bf4f62d5bdfe2e10299740 122 main/binary-arm64/Release
- b2e0220844d61009a28eeb5e4711ca70e1eb8a3a 978 main/binary-armhf/Packages
- adeec2d5a4efcd9732cba62e36a1d4f1f0944582 611 main/binary-armhf/Packages.gz
+ 67f3a213f9d9d9cec833a6c8f2650662326685c8 978 main/binary-armhf/Packages
+ 9827c2fe44734ef370154923b8323f8314593486 615 main/binary-armhf/Packages.gz
  83504c1e35fff8dddc9b8718ec701a717636efc9 122 main/binary-armhf/Release
- b2e0220844d61009a28eeb5e4711ca70e1eb8a3a 978 main/binary-amd64/Packages
- adeec2d5a4efcd9732cba62e36a1d4f1f0944582 611 main/binary-amd64/Packages.gz
+ 67f3a213f9d9d9cec833a6c8f2650662326685c8 978 main/binary-amd64/Packages
+ 9827c2fe44734ef370154923b8323f8314593486 615 main/binary-amd64/Packages.gz
  543665c9e61a9eb18ee9afacfd8255618752da47 122 main/binary-amd64/Release
 SHA256:
- ec77e56be83b4ef646a543aa86c8bcb674907816d1de5bc4001a9d7f7a7d4d2c 978 main/binary-arm64/Packages
- 1eaa015a583aa229b6388279a4d76d8d67ca4087595a69c8fe758a4041496db4 611 main/binary-arm64/Packages.gz
+ b6f3c7ff845ab70ef083ffe113ef1622080c46dd3ea7a8d58c4dd6690758cac6 978 main/binary-arm64/Packages
+ aa0ccd4d102abccfc304a3f81a9e1a12bf895b1acc3ea6dfad934f877b2c3099 615 main/binary-arm64/Packages.gz
  0d8d38bdcd91364162612f2c73665d8a043facccfb3ae383a9075051663268a5 122 main/binary-arm64/Release
- ec77e56be83b4ef646a543aa86c8bcb674907816d1de5bc4001a9d7f7a7d4d2c 978 main/binary-armhf/Packages
- 1eaa015a583aa229b6388279a4d76d8d67ca4087595a69c8fe758a4041496db4 611 main/binary-armhf/Packages.gz
+ b6f3c7ff845ab70ef083ffe113ef1622080c46dd3ea7a8d58c4dd6690758cac6 978 main/binary-armhf/Packages
+ aa0ccd4d102abccfc304a3f81a9e1a12bf895b1acc3ea6dfad934f877b2c3099 615 main/binary-armhf/Packages.gz
  62b24d1c001acd7fa2c9c65b01ed89d27a45506d0c145a9e6fb68f8df1b5e00e 122 main/binary-armhf/Release
- ec77e56be83b4ef646a543aa86c8bcb674907816d1de5bc4001a9d7f7a7d4d2c 978 main/binary-amd64/Packages
- 1eaa015a583aa229b6388279a4d76d8d67ca4087595a69c8fe758a4041496db4 611 main/binary-amd64/Packages.gz
+ b6f3c7ff845ab70ef083ffe113ef1622080c46dd3ea7a8d58c4dd6690758cac6 978 main/binary-amd64/Packages
+ aa0ccd4d102abccfc304a3f81a9e1a12bf895b1acc3ea6dfad934f877b2c3099 615 main/binary-amd64/Packages.gz
  53adc4c905f1a14d8b63ad6eacdcf669502a9fac531bb641912e7e40166c84a0 122 main/binary-amd64/Release
