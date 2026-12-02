@@ -25,7 +25,7 @@ jobs:
       - name: Skip without a signing key
         if: env.HAVE_KEY != 'true'
         run: echo "APT_GPG_PRIVATE_KEY is not set; skipping the APT repository."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.HAVE_KEY == 'true'
       - name: Fetch the .deb from the release
         if: env.HAVE_KEY == 'true'

@@ -24,7 +24,7 @@ jobs:
       run:
         working-directory: tools/${{ matrix.tool }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: tools/${{ matrix.tool }}/go.mod
@@ -37,7 +37,7 @@ jobs:
     name: Generated filter scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: tools/firgen/go.mod
@@ -55,7 +55,7 @@ jobs:
     name: Device tree overlay
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler
       - run: make dtbs
 
@@ -63,7 +63,7 @@ jobs:
     name: Debian package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler lintian
       - run: packaging/build-deb.sh 0.0.0~ci dist
       - run: |
@@ -92,7 +92,7 @@ jobs:
       ARCH: arm64
       CROSS_COMPILE: aarch64-linux-gnu-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain
         run: |
           sudo apt-get update
@@ -118,7 +118,7 @@ jobs:
     name: Markdown links
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: lycheeverse/lychee-action@v2
         with:
           args: --offline --no-progress README.md docs tools CONTRIBUTING.md
