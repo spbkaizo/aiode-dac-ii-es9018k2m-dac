@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 - `es9018k2m-tools` package with `dacctl`: status, volume, filter loading and A/B switching,
   test tones, and volume and mute keys from the infrared receiver.
