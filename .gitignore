@@ -2,6 +2,7 @@
 *.ko
 *.o
 *.mod
+!go.mod
 *.mod.c
 *.cmd
 .*.cmd
