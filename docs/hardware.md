@@ -7,6 +7,21 @@ Every entry says whether it was **read** from a photo, **inferred**, or is **unk
 Status (2026-12-02): photos of the real board are in and four resistors have been measured;
 continuity and live measurements are parked. See the measurement log.
 
+## Photos
+
+The unannotated photos below are of the real board (mine); the vendor product shots are in
+the [README](../README.md#the-board) and [`images/`](../images/).
+
+| Photo | Shows |
+|---|---|
+| [Top, full board](../images/board-top-full-2794.jpg) | Whole top side, silkscreen readable |
+| [RCA jacks, clock and U2](../images/board-top-rca-jacks-xo-clock-2787.jpg) | J1/J2, output resistors R19 to R23, Y1/Y2 clock area |
+| [Headphone jack and IR header](../images/board-top-headphone-jack-ir-header-2788.jpg) | P6, SJ4, U4, IR sensor |
+| [U2 and I2S header, wide](../images/board-top-u2-i2s-closeup-wide-2799.jpg) | U2 with its I2C pads, I2S header and the output resistors |
+| [U2 macro](../images/board-u2-es9018k2m-macro-2796.jpg) | ES9018K2M marking and pins |
+| [Bottom, full board](../images/board-bottom-full-2789.jpg) | SJ1, SJ2, JP2, R/RB/L/LB pads, empty header pads |
+| [Bottom: JP2 and I2S pads](../images/board-bottom-jp2-i2s-pads-2801.jpg) | Close-up of the unpopulated header and JP2 |
+
 ## Parts
 
 | Ref | Part | Basis |

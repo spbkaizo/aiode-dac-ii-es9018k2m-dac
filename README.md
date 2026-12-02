@@ -41,8 +41,9 @@ anything not upsampled. Untested on the board: whether the Pi's I2S clock runs a
 ![Annotated top view](images/board-annotated.jpg)
 
 More views are in [`images/`](images/): top, bottom, fitted to a Pi, and a close-up of the
-RCA output resistors and the clock. These are vendor product photos, kept here to identify
-the board; they belong to their owners.
+RCA output resistors and the clock. The `board-*-NNNN` photos are of the real board; the
+rest are vendor product photos, kept here to identify the board; they belong to their owners.
+Labelled close-ups of the real board are listed in [hardware notes](docs/hardware.md#photos).
 
 What the photos show, and what it means for the driver:
 
