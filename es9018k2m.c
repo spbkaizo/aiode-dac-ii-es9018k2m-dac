@@ -449,6 +449,8 @@ static const struct snd_kcontrol_new es9018k2m_controls[] = {
 	SOC_ENUM("DSP Filter Shape", es9018k2m_filter_enum),
 	SOC_ENUM("IIR Filter Bandwidth", es9018k2m_iir_enum),
 	SOC_SINGLE("IIR Filter Switch", ES9018K2M_INPUT_SELECT, 2, 1, 1),
+	/* Off bypasses the chip's own 8x filter: only for input already upsampled 8x */
+	SOC_SINGLE("Oversampling Filter Switch", ES9018K2M_INPUT_SELECT, 0, 1, 1),
 	SOC_ENUM("Deemphasis", es9018k2m_deemph_enum),
 
 	/* Routing */

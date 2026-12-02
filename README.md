@@ -18,6 +18,22 @@ DKMS rebuilds the modules after each kernel update. Run as root from this direct
 
 The volume starts at -64 dB when the driver loads. Raise it with `alsamixer`.
 
+## Bypassing the chip's oversampling filter
+
+The "Oversampling Filter Switch" mixer control turns the chip's own 8x filter off. The
+datasheet says the input must then already be oversampled 8x (352.8 or 384 kHz).
+`tools/upsample` does that in software: a 1024-tap Kaiser filter, flat to 0.01 dB up to
+20 kHz and at least 110 dB down at the images (checked by `go test`).
+
+    cd tools/upsample && go build
+    amixer -c es9018k2mdac cset name='Oversampling Filter Switch' off
+    some-source | ./upsample -rate 44100 -format S16_LE | \
+        aplay -D hw:es9018k2mdac -t raw -f S32_LE -r 352800 -c 2
+
+Rates 44.1, 48, 88.2, 96, 176.4 and 192 kHz are accepted. Turn the switch back on for
+anything not upsampled. Untested on the board: whether the Pi's I2S clock runs at
+352.8/384 kHz, and whether it sounds better.
+
 ## The board
 
 ![Annotated top view](images/board-annotated.jpg)
