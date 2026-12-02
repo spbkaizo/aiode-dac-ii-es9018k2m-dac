@@ -1,5 +1,5 @@
 /*
- * Driver for the ESS SABRE9018Q2C
+ * Driver for the ESS ES9018K2M
  *
  * Author: Satoru Kawase, Takahito Nishiara
  *      Copyright 2016
@@ -22,7 +22,6 @@
 #include <linux/regmap.h>
 #include <linux/i2c.h>
 #include <linux/mutex.h>
-#include <linux/version.h>
 #include <sound/soc.h>
 #include <sound/pcm_params.h>
 #include <sound/tlv.h>
@@ -32,7 +31,7 @@
 struct es9018k2m_priv {
 	struct regmap *regmap;
 	unsigned long mclk_rate;	/* 0 if the device tree gives no clock */
-	struct mutex mute_lock;		/* protects the two fields below */
+	struct mutex lock;		/* protects everything below */
 	bool stream_muted;
 	unsigned int user_mute;		/* mute bits chosen with the mixer */
 	/* The coefficient RAM cannot be read back, so keep what was loaded */
@@ -60,7 +59,7 @@ static bool es9018k2m_volatile(struct device *dev, unsigned int reg)
 /*
  * Use the chip's soft mute so that the user's volume setting is never
  * overwritten.  A channel is muted if no stream is running or the user
- * switched it off.  Caller holds mute_lock.
+ * switched it off.  Caller holds lock.
  */
 static int es9018k2m_apply_mute(struct es9018k2m_priv *priv)
 {
@@ -78,10 +77,10 @@ static int es9018k2m_mute_stream(struct snd_soc_dai *dai, int mute,
 		snd_soc_component_get_drvdata(dai->component);
 	int ret;
 
-	mutex_lock(&priv->mute_lock);
+	mutex_lock(&priv->lock);
 	priv->stream_muted = mute;
 	ret = es9018k2m_apply_mute(priv);
-	mutex_unlock(&priv->mute_lock);
+	mutex_unlock(&priv->lock);
 
 	return ret;
 }
@@ -92,10 +91,10 @@ static int es9018k2m_switch_get(struct snd_kcontrol *kcontrol,
 	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
 	struct es9018k2m_priv *priv = snd_soc_component_get_drvdata(component);
 
-	mutex_lock(&priv->mute_lock);
+	mutex_lock(&priv->lock);
 	uc->value.integer.value[0] = !(priv->user_mute & BIT(0));
 	uc->value.integer.value[1] = !(priv->user_mute & BIT(1));
-	mutex_unlock(&priv->mute_lock);
+	mutex_unlock(&priv->lock);
 
 	return 0;
 }
@@ -113,14 +112,14 @@ static int es9018k2m_switch_put(struct snd_kcontrol *kcontrol,
 	if (!uc->value.integer.value[1])
 		mute |= BIT(1);
 
-	mutex_lock(&priv->mute_lock);
+	mutex_lock(&priv->lock);
 	if (mute != priv->user_mute) {
 		priv->user_mute = mute;
 		ret = es9018k2m_apply_mute(priv);
 		if (!ret)
 			ret = 1;	/* value changed */
 	}
-	mutex_unlock(&priv->mute_lock);
+	mutex_unlock(&priv->lock);
 
 	return ret;
 }
@@ -236,19 +235,19 @@ static int es9018k2m_fir_get(struct snd_kcontrol *kcontrol,
 	struct es9018k2m_priv *priv = snd_soc_component_get_drvdata(component);
 	unsigned int stage = kcontrol->private_value;
 
-	mutex_lock(&priv->mute_lock);
+	mutex_lock(&priv->lock);
 	memcpy(uc->value.bytes.data, priv->fir[stage], es9018k2m_fir_size(stage));
-	mutex_unlock(&priv->mute_lock);
+	mutex_unlock(&priv->lock);
 
 	return 0;
 }
 
-/* Caller holds mute_lock */
+/* Caller holds lock */
 static int es9018k2m_fir_load(struct es9018k2m_priv *priv, unsigned int stage,
 			      const u8 *data)
 {
-	unsigned int ctl, i, n = es9018k2m_fir_size(stage) /
-				  ES9018K2M_FIR_BYTES_PER_COEFF;
+	unsigned int i, n = es9018k2m_fir_size(stage) /
+			    ES9018K2M_FIR_BYTES_PER_COEFF;
 	int ret, ret2;
 
 	ret = regmap_update_bits(priv->regmap, ES9018K2M_GENERAL_SET,
@@ -256,11 +255,11 @@ static int es9018k2m_fir_load(struct es9018k2m_priv *priv, unsigned int stage,
 	if (ret)
 		return ret;
 
-	ret = regmap_read(priv->regmap, ES9018K2M_FIR_CONTROL, &ctl);
-	if (ret)
-		goto out;
-	ctl &= ES9018K2M_FIR_CTL_KEEP;
-
+	/*
+	 * Touch only the write enable bit, atomically, so a concurrent change
+	 * to the custom filter switch is not overwritten.  The _write_bits
+	 * variant always writes, as the chip needs a write per coefficient.
+	 */
 	for (i = 0; i < n && !ret; i++) {
 		ret = regmap_write(priv->regmap, ES9018K2M_FIR_ADDR,
 				   (stage ? ES9018K2M_FIR_STAGE2 : 0) | i);
@@ -269,15 +268,17 @@ static int es9018k2m_fir_load(struct es9018k2m_priv *priv, unsigned int stage,
 				data + i * ES9018K2M_FIR_BYTES_PER_COEFF,
 				ES9018K2M_FIR_BYTES_PER_COEFF);
 		if (!ret)
-			ret = regmap_write(priv->regmap, ES9018K2M_FIR_CONTROL,
-					   ctl | ES9018K2M_FIR_CTL_WE);
+			ret = regmap_write_bits(priv->regmap, ES9018K2M_FIR_CONTROL,
+						ES9018K2M_FIR_CTL_WE,
+						ES9018K2M_FIR_CTL_WE);
 	}
 
 	/* Always drop the write enable bit again */
-	ret2 = regmap_write(priv->regmap, ES9018K2M_FIR_CONTROL, ctl);
+	ret2 = regmap_write_bits(priv->regmap, ES9018K2M_FIR_CONTROL,
+				 ES9018K2M_FIR_CTL_WE, 0);
 	if (!ret)
 		ret = ret2;
-out:
+
 	ret2 = es9018k2m_apply_mute(priv);
 	return ret ? ret : ret2;
 }
@@ -291,16 +292,16 @@ static int es9018k2m_fir_put(struct snd_kcontrol *kcontrol,
 	unsigned int size = es9018k2m_fir_size(stage);
 	int ret;
 
-	mutex_lock(&priv->mute_lock);
+	mutex_lock(&priv->lock);
 	if (!memcmp(priv->fir[stage], uc->value.bytes.data, size)) {
-		mutex_unlock(&priv->mute_lock);
+		mutex_unlock(&priv->lock);
 		return 0;
 	}
 
 	ret = es9018k2m_fir_load(priv, stage, uc->value.bytes.data);
 	if (!ret)
 		memcpy(priv->fir[stage], uc->value.bytes.data, size);
-	mutex_unlock(&priv->mute_lock);
+	mutex_unlock(&priv->lock);
 
 	return ret ? ret : 1;
 }
@@ -629,7 +630,7 @@ static int es9018k2m_i2c_probe(struct i2c_client *i2c)
 	if (!priv)
 		return -ENOMEM;
 
-	mutex_init(&priv->mute_lock);
+	mutex_init(&priv->lock);
 
 	mclk = devm_clk_get_optional_enabled(dev, NULL);
 	if (IS_ERR(mclk))
@@ -706,10 +707,10 @@ static void es9018k2m_i2c_shutdown(struct i2c_client *i2c)
 	if (!priv)
 		return;
 
-	mutex_lock(&priv->mute_lock);
+	mutex_lock(&priv->lock);
 	priv->stream_muted = true;
 	es9018k2m_apply_mute(priv);
-	mutex_unlock(&priv->mute_lock);
+	mutex_unlock(&priv->lock);
 
 	regmap_update_bits(priv->regmap, ES9018K2M_SOFT_START,
 			   ES9018K2M_SOFT_START_BIT, 0);
@@ -733,11 +734,7 @@ static struct i2c_driver es9018k2m_i2c_driver = {
 		.name = "es9018k2m-i2c",
 		.of_match_table = es9018k2m_of_match,
 	},
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
-	.probe_new = es9018k2m_i2c_probe,
-#else
 	.probe = es9018k2m_i2c_probe,
-#endif
 	.shutdown = es9018k2m_i2c_shutdown,
 	.id_table = es9018k2m_i2c_id,
 };
