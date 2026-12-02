@@ -1,9 +1,12 @@
 # Custom oversampling filters
 
-**Status: experimental. Generated, not yet loaded on the board.** The datasheet does not
+**Status: experimental. The load path works; the sound is not yet checked.** On 2026-12-02
+`sharp-44` and `nos-44` loaded on the board (kernel 6.18.65, driver `dcb7b00`) in about
+0.4 s each with no errors, and toggling the switch during a load left it consistent. No
+audio has been played through a custom filter yet. The datasheet does not
 say how a coefficient is scaled or how the 8x upsampling is split between the two stages,
-so the filters below rest on three assumptions that still have to be confirmed on the
-board. Until then, load them at a low volume.
+so the filters below rest on three assumptions that still have to be confirmed by
+listening and measuring. Until then, load them at a low volume.
 
 ## The filters
 
