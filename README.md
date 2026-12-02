@@ -84,6 +84,8 @@ in measurements, with lock held at every rate). `alsactl store` keeps your setti
 
 ### Custom oversampling filter
 
+Ready-made filters (apodizing, sharp, minimum-phase, NOS-like) are in [`filters/`](filters/); see [docs/filters.md](docs/filters.md). They are experimental.
+
 The chip's FIR filter has two stages. Each coefficient is 24 bits, sent as three bytes,
 least significant byte first:
 
