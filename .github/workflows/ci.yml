@@ -105,7 +105,7 @@ jobs:
       - name: Build the module (warnings are errors)
         # modules_prepare has no full symbol table, so unresolved symbols only warn
         run: make KDIR="$RUNNER_TEMP/linux" KBUILD_MODPOST_WARN=1 KCFLAGS=-Werror all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: es9018k2m-${{ matrix.branch }}
           path: es9018k2m.ko
