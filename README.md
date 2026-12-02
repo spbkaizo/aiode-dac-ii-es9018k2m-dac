@@ -8,6 +8,8 @@ the sound card itself is the kernel's `simple-audio-card`, described in the over
 
 ## Install
 
+New here? See the [getting started guide](docs/getting-started.md) (Raspberry Pi OS, Volumio, AirPlay, troubleshooting).
+
 DKMS rebuilds the modules after each kernel update. Run as root from this directory:
 
 1. `apt install dkms device-tree-compiler linux-headers-rpi-v8`
