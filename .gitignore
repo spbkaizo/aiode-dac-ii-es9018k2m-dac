@@ -1,0 +1,23 @@
+# kernel module build
+*.ko
+*.o
+*.mod
+*.mod.c
+*.cmd
+.*.cmd
+.tmp_versions/
+Module.symvers
+modules.order
+
+# device tree
+*.dtbo
+
+# go tool builds and releases
+tools/firgen/firgen
+tools/upsample/upsample
+dist/
+*.deb
+
+# editors / OS
+.DS_Store
+*.swp

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
 // Command upsample raises the sample rate of raw stereo PCM by a factor of 8,
 // 4 or 2 so that it reaches 352.8 or 384 kHz, for the ES9018K2M with its own
 // oversampling filter bypassed ("Oversampling Filter Switch" off).

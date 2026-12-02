@@ -1,0 +1,10 @@
+name: Question or hardware note
+description: Setup help, or something you measured on the board
+labels: [question]
+body:
+  - type: textarea
+    id: body
+    attributes:
+      label: What would you like to know, or what did you find?
+    validations:
+      required: true

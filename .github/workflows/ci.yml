@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go tools (${{ matrix.tool }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [firgen, upsample]
+    defaults:
+      run:
+        working-directory: tools/${{ matrix.tool }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/${{ matrix.tool }}/go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  filters:
+    name: Generated filter scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/firgen/go.mod
+      - name: Regenerate
+        working-directory: tools/firgen
+        run: |
+          go run . -rate 44100 -out ../../filters > /dev/null
+          go run . -rate 48000 -out ../../filters > /dev/null
+      - name: Scripts must match the generator
+        run: git diff --exit-code -- filters/
+      - name: shellcheck
+        run: shellcheck filters/*.sh
+
+  dts:
+    name: Device tree overlay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler
+      - run: make dtbs
+
+  package:
+    name: Debian package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y device-tree-compiler lintian
+      - run: packaging/build-deb.sh 0.0.0~ci dist
+      - run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+      - name: lintian (advisory)
+        continue-on-error: true
+        run: lintian dist/*.deb
+
+  module:
+    name: Kernel module (${{ matrix.branch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - branch: rpi-6.1.y
+            defconfig: bcm2711_defconfig
+          - branch: rpi-6.6.y
+            defconfig: bcm2712_defconfig
+          - branch: rpi-6.12.y
+            defconfig: bcm2712_defconfig
+          - branch: rpi-6.18.y
+            defconfig: bcm2712_defconfig
+    env:
+      ARCH: arm64
+      CROSS_COMPILE: aarch64-linux-gnu-
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu bc flex bison libssl-dev libelf-dev
+      - name: Raspberry Pi kernel tree
+        run: |
+          git clone --depth 1 --branch ${{ matrix.branch }} https://github.com/raspberrypi/linux "$RUNNER_TEMP/linux"
+          make -C "$RUNNER_TEMP/linux" ${{ matrix.defconfig }}
+          make -C "$RUNNER_TEMP/linux" -j"$(nproc)" modules_prepare
+      - name: Build the module (warnings are errors)
+        # modules_prepare has no full symbol table, so unresolved symbols only warn
+        run: make KDIR="$RUNNER_TEMP/linux" KBUILD_MODPOST_WARN=1 KCFLAGS=-Werror all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: es9018k2m-${{ matrix.branch }}
+          path: es9018k2m.ko
+      - name: checkpatch (advisory)
+        if: matrix.branch == 'rpi-6.18.y'
+        continue-on-error: true
+        run: perl "$RUNNER_TEMP/linux/scripts/checkpatch.pl" --no-tree --ignore SPDX_LICENSE_TAG -f es9018k2m.c es9018k2m.h
+
+  docs:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress README.md docs tools CONTRIBUTING.md
+          fail: true

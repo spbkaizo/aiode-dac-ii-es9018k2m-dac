@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * es9018k2m.h  --  ES9018K2M register definitions for the ASoC codec driver
  *

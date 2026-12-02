@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
  * Driver for the ESS ES9018K2M
  *
@@ -22,6 +23,7 @@
 #include <linux/regmap.h>
 #include <linux/i2c.h>
 #include <linux/mutex.h>
+#include <linux/version.h>
 #include <sound/soc.h>
 #include <sound/pcm_params.h>
 #include <sound/tlv.h>
@@ -734,7 +736,11 @@ static struct i2c_driver es9018k2m_i2c_driver = {
 		.name = "es9018k2m-i2c",
 		.of_match_table = es9018k2m_of_match,
 	},
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
+	.probe_new = es9018k2m_i2c_probe,
+#else
 	.probe = es9018k2m_i2c_probe,
+#endif
 	.shutdown = es9018k2m_i2c_shutdown,
 	.id_table = es9018k2m_i2c_id,
 };
