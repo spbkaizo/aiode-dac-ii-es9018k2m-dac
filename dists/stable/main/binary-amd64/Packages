@@ -1,20 +1,39 @@
 Package: es9018k2m-dkms
-Version: 0.1.1
+Version: 0.2.0
 Architecture: all
 Depends: dkms, raspberrypi-kernel-headers | linux-headers-rpi-v8 | linux-headers-rpi-2712
 Maintainer: Simon B <simonb@kaizo.org>
 Homepage: https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac
 Priority: optional
 Section: sound
-Filename: pool/main/e/es9018k2m-dkms/es9018k2m-dkms_0.1.1_all.deb
-Size: 16136
-SHA256: cd709133b2c62629fd98874de469761a17e6afc97f77fc3ebbde7979860644d5
-SHA1: f8b9bfebe60fd1957a627dfdf39096b1ea16ea72
-MD5sum: dbc0eb98dd8b563e15bddfb7ce16c8f4
+Filename: pool/main/e/es9018k2m-dkms/es9018k2m-dkms_0.2.0_all.deb
+Size: 16422
+SHA256: 1aa4640979484b3294cf56ddd8aa44542d6ca6cdcc45b5e12f2803cfec405435
+SHA1: 9cc22f68ba286ecf9c6638fa67e08fa7d0134e5e
+MD5sum: edc4c95d56cbe10c4133e1ad23a917c3
 Description: ES9018K2M ASoC codec driver and overlay for the Aoide DAC II
  DKMS source for the ES9018K2M codec driver, plus the device-tree overlay
  (es9018k2m-dac) for the Aoide DAC II Raspberry Pi HAT. The module is rebuilt
  for each installed kernel. Add dtparam=i2c_arm=on and dtoverlay=es9018k2m-dac
  to /boot/firmware/config.txt and reboot. An example asound.conf that makes the
  DAC the default card is in /usr/share/doc/es9018k2m-dkms/examples.
+
+Package: es9018k2m-tools
+Version: 0.2.0
+Architecture: amd64
+Depends: alsa-utils
+Recommends: es9018k2m-dkms
+Maintainer: Simon B <simonb@kaizo.org>
+Homepage: https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac
+Priority: optional
+Section: sound
+Filename: pool/main/e/es9018k2m-tools/es9018k2m-tools_0.2.0_amd64.deb
+Size: 1093934
+SHA256: 375a5776e2ffced9eb647db8e6ff4e5a2797900cc6edc1e9a47ec16540b9f8c3
+SHA1: 9b591aaec16f1e385551b0eebe9096db2549171a
+MD5sum: fec6fb8f040f54e83bfc62a7c17c671e
+Description: control tools for the Aoide DAC II (ES9018K2M)
+ dacctl shows the DAC's state, sets the volume, loads the custom oversampling
+ filters (also at boot), plays test tones and follows the on-board infrared
+ receiver. Also contains firgen, upsample and the filter scripts.
 

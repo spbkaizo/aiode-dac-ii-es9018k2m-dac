@@ -4,44 +4,44 @@ Hash: SHA512
 Origin: es9018k2m
 Label: es9018k2m
 Codename: stable
-Date: Wed, 02 Dec 2026 21:40:03 UTC
+Date: Wed, 02 Dec 2026 22:41:32 UTC
 Architectures: arm64 armhf amd64
 Components: main
 Description: ES9018K2M driver for the Aoide DAC II
 MD5Sum:
- cb015240b41eb551191c8461d7ec5a76 978 main/binary-arm64/Packages
- 29831042d67a697b4d0b012676dc20a4 615 main/binary-arm64/Packages.gz
+ 20ba1fd4fb000c2a779c0c055f9f9f08 1749 main/binary-arm64/Packages
+ 96b8769a45d44fe2623e37f8ae7a4d8a 911 main/binary-arm64/Packages.gz
  302e3395001c6b5d4988834006443f91 122 main/binary-arm64/Release
- cb015240b41eb551191c8461d7ec5a76 978 main/binary-armhf/Packages
- 29831042d67a697b4d0b012676dc20a4 615 main/binary-armhf/Packages.gz
+ da46f5e27d378e283c78c2af22863fe6 1749 main/binary-armhf/Packages
+ 0b67856dc3e7f2cba6c24b46245c7881 912 main/binary-armhf/Packages.gz
  3f2f388c278efa83eab154d030401a8d 122 main/binary-armhf/Release
- cb015240b41eb551191c8461d7ec5a76 978 main/binary-amd64/Packages
- 29831042d67a697b4d0b012676dc20a4 615 main/binary-amd64/Packages.gz
+ f96285ca47a18fc6e581de95a6f40a1c 1749 main/binary-amd64/Packages
+ 51944499742b3be7d6f1a42ba3c533d6 910 main/binary-amd64/Packages.gz
  a5832f8ad4d304cb585d2d0f0ca48fb2 122 main/binary-amd64/Release
 SHA1:
- 67f3a213f9d9d9cec833a6c8f2650662326685c8 978 main/binary-arm64/Packages
- 9827c2fe44734ef370154923b8323f8314593486 615 main/binary-arm64/Packages.gz
+ f79f2cf8e44a6798fb5f29b6d50b8418cb650a5b 1749 main/binary-arm64/Packages
+ d2ff6470eed4bfff97d3d4cb0fb10d52227029b0 911 main/binary-arm64/Packages.gz
  4500106f3920938451bf4f62d5bdfe2e10299740 122 main/binary-arm64/Release
- 67f3a213f9d9d9cec833a6c8f2650662326685c8 978 main/binary-armhf/Packages
- 9827c2fe44734ef370154923b8323f8314593486 615 main/binary-armhf/Packages.gz
+ 6a448603e5c72fe989295b0dfbfea673a064d9ba 1749 main/binary-armhf/Packages
+ 1503481db6d0dea05079944523accff39f9dab0c 912 main/binary-armhf/Packages.gz
  83504c1e35fff8dddc9b8718ec701a717636efc9 122 main/binary-armhf/Release
- 67f3a213f9d9d9cec833a6c8f2650662326685c8 978 main/binary-amd64/Packages
- 9827c2fe44734ef370154923b8323f8314593486 615 main/binary-amd64/Packages.gz
+ 4536f7eb82c6737ed346299b234050486e979f69 1749 main/binary-amd64/Packages
+ 8f4d86dfc5b2fb27889da1a06ac13d72bb76b728 910 main/binary-amd64/Packages.gz
  543665c9e61a9eb18ee9afacfd8255618752da47 122 main/binary-amd64/Release
 SHA256:
- b6f3c7ff845ab70ef083ffe113ef1622080c46dd3ea7a8d58c4dd6690758cac6 978 main/binary-arm64/Packages
- aa0ccd4d102abccfc304a3f81a9e1a12bf895b1acc3ea6dfad934f877b2c3099 615 main/binary-arm64/Packages.gz
+ bbf52786c373224ed755a44829a7fae9c2ba25bb53c352c3c85bde3b2a32a2b7 1749 main/binary-arm64/Packages
+ f2a134d1aafaed5c62230f6159631398c566c791bf64d61e9b38b527a00b357d 911 main/binary-arm64/Packages.gz
  0d8d38bdcd91364162612f2c73665d8a043facccfb3ae383a9075051663268a5 122 main/binary-arm64/Release
- b6f3c7ff845ab70ef083ffe113ef1622080c46dd3ea7a8d58c4dd6690758cac6 978 main/binary-armhf/Packages
- aa0ccd4d102abccfc304a3f81a9e1a12bf895b1acc3ea6dfad934f877b2c3099 615 main/binary-armhf/Packages.gz
+ 8afced5bde071fdbf4776fd813095eca30df44be2afd8e587715fdf97f0ff2b4 1749 main/binary-armhf/Packages
+ 56ad7b3d5f6fe947d30bde6e486789a36cdeb575e3eb6c90a526a246baa34aaf 912 main/binary-armhf/Packages.gz
  62b24d1c001acd7fa2c9c65b01ed89d27a45506d0c145a9e6fb68f8df1b5e00e 122 main/binary-armhf/Release
- b6f3c7ff845ab70ef083ffe113ef1622080c46dd3ea7a8d58c4dd6690758cac6 978 main/binary-amd64/Packages
- aa0ccd4d102abccfc304a3f81a9e1a12bf895b1acc3ea6dfad934f877b2c3099 615 main/binary-amd64/Packages.gz
+ 8cfd7c7265cf79706ca91be7f7926567cc1c6a90b04390105877a86bb32b6969 1749 main/binary-amd64/Packages
+ df40852daac2df077718c83bf8ac3b625e7dd2b26b961e0c86f7a85f27d69cce 910 main/binary-amd64/Packages.gz
  53adc4c905f1a14d8b63ad6eacdcf669502a9fac531bb641912e7e40166c84a0 122 main/binary-amd64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQTHioT2vmBfz9fv3uoLBQvb75o7lwUCaxCQMwAKCRALBQvb75o7
-l7PhAQDfQqS6lxiqwRfogo8bI91WDs5HbJgin+qm0kGZZ7qEVwD/Ys1XJuVHSTmj
-R+UbVMlpEoY0uTzVlhSCyDyNcB4obgU=
-=a/7x
+iHUEARYKAB0WIQTHioT2vmBfz9fv3uoLBQvb75o7lwUCaxCenAAKCRALBQvb75o7
+lxMxAP93vj7ionOuv5iEA1/dki1jyr7vQmf59H29B9+TxaeqEgD+Na6S6icXQWyo
+fi8N3YBcicHXL8JyKY54v2UxhYGFvwM=
+=tbZT
 -----END PGP SIGNATURE-----
