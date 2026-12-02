@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+
+# postinst put the overlay on the boot partition; dpkg does not track it there
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+	rm -f /boot/firmware/overlays/es9018k2m-dac.dtbo /boot/overlays/es9018k2m-dac.dtbo
+fi
+exit 0

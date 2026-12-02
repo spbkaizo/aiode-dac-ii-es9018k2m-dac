@@ -2,12 +2,36 @@
 set -e
 VERSION=@VERSION@
 
+overlay_dir() {
+	if [ -d /boot/firmware/overlays ]; then
+		echo /boot/firmware/overlays
+	else
+		echo /boot/overlays
+	fi
+}
+
 if [ "$1" = configure ]; then
+	dir=$(overlay_dir)
+	if [ -d "$dir" ]; then
+		cp /usr/lib/es9018k2m-dkms/es9018k2m-dac.dtbo "$dir/es9018k2m-dac.dtbo"
+	else
+		echo "es9018k2m-dkms: no overlay directory; copy /usr/lib/es9018k2m-dkms/es9018k2m-dac.dtbo by hand." >&2
+	fi
+
 	dkms add -m es9018k2m -v "$VERSION" >/dev/null 2>&1 || true
-	# Build for the running kernel now; later kernels are handled by dkms itself.
+	# Build for every installed kernel that has headers; dkms handles later ones.
 	# Missing headers must not leave the package half configured.
-	dkms install -m es9018k2m -v "$VERSION" ||
-		echo "es9018k2m-dkms: build failed; install the kernel headers and run: dkms install es9018k2m/$VERSION" >&2
+	built=
+	for k in /lib/modules/*; do
+		[ -e "$k/build/Makefile" ] || continue
+		if dkms install -m es9018k2m -v "$VERSION" -k "${k##*/}"; then
+			built=yes
+		else
+			echo "es9018k2m-dkms: build failed for ${k##*/}" >&2
+		fi
+	done
+	[ -n "$built" ] ||
+		echo "es9018k2m-dkms: nothing built; install the kernel headers and run: dkms install es9018k2m/$VERSION" >&2
 	echo "es9018k2m-dkms: add 'dtparam=i2c_arm=on' and 'dtoverlay=es9018k2m-dac' to /boot/firmware/config.txt, then reboot." >&2
 fi
 exit 0

@@ -5,6 +5,14 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+### Fixed
+- The .deb failed to install where the overlay already existed on the vfat boot partition.
+  The overlay now ships under `/usr/lib/es9018k2m-dkms` and is copied into place on install.
+- The package now builds the module for every installed kernel with headers, not only the
+  running one.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
