@@ -1,0 +1,16 @@
+[Unit]
+Description=ES9018K2M volume and mute keys from the IR receiver
+After=sound.target
+
+[Service]
+ExecStart=/usr/bin/dacctl ir
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+SupplementaryGroups=audio input
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

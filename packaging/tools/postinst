@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+	systemctl daemon-reload
+	# Does nothing until a filter is named in /etc/es9018k2m/dacctl.conf
+	systemctl enable es9018k2m-filter.service >/dev/null 2>&1 || true
+	systemctl try-restart es9018k2m-ir.service || true
+fi
+exit 0

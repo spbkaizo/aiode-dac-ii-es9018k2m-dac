@@ -30,6 +30,11 @@
 
 #include "es9018k2m.h"
 
+static int max_volume_db;
+module_param(max_volume_db, int, 0444);
+MODULE_PARM_DESC(max_volume_db,
+		 "Highest volume the mixer allows, in dB from -127 to 0 (default 0)");
+
 struct es9018k2m_priv {
 	struct regmap *regmap;
 	unsigned long mclk_rate;	/* 0 if the device tree gives no clock */
@@ -443,6 +448,7 @@ static const DECLARE_TLV_DB_SCALE(automute_tlv, -12700, 100, 0);
 
 /* Controls.  Defaults are the chip's, except volume and DPLL bandwidth. */
 static const struct snd_kcontrol_new es9018k2m_controls[] = {
+	/* Must stay first: max_volume_db limits it */
 	SOC_DOUBLE_R_TLV("Digital Playback Volume", ES9018K2M_VOLUME1,
 			 ES9018K2M_VOLUME2, 0, 255, 1, volume_tlv),
 	SOC_DOUBLE_EXT("Digital Playback Switch", SND_SOC_NOPM, 0, 1, 1, 0,
@@ -493,9 +499,32 @@ static const struct snd_kcontrol_new es9018k2m_controls[] = {
 	ES9018K2M_STATUS("DAC Automuted", ES9018K2M_STATUS_AUTOMUTE),
 };
 
+/*
+ * Cap the volume for every user of the mixer.  This runs before the core adds
+ * the controls, and the core rejects writes above platform_max.
+ */
+static void es9018k2m_limit_volume(struct device *dev)
+{
+	struct soc_mixer_control *mc =
+		(struct soc_mixer_control *)es9018k2m_controls[0].private_value;
+
+	if (!max_volume_db)
+		return;
+
+	if (max_volume_db > 0 || max_volume_db < -127) {
+		dev_warn(dev, "ignoring max_volume_db=%d, not in -127..0\n",
+			 max_volume_db);
+		return;
+	}
+
+	mc->platform_max = 255 + 2 * max_volume_db;	/* 0.5 dB steps */
+}
+
 static int es9018k2m_component_probe(struct snd_soc_component *component)
 {
 	struct es9018k2m_priv *priv = snd_soc_component_get_drvdata(component);
+
+	es9018k2m_limit_volume(component->dev);
 
 	/* The rate calculation needs the master clock frequency */
 	if (!priv->mclk_rate)

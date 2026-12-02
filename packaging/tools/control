@@ -1,0 +1,13 @@
+Package: es9018k2m-tools
+Version: @VERSION@
+Section: sound
+Priority: optional
+Architecture: @ARCH@
+Depends: alsa-utils
+Recommends: es9018k2m-dkms
+Maintainer: Simon B <simonb@kaizo.org>
+Homepage: https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac
+Description: control tools for the Aoide DAC II (ES9018K2M)
+ dacctl shows the DAC's state, sets the volume, loads the custom oversampling
+ filters (also at boot), plays test tones and follows the on-board infrared
+ receiver. Also contains firgen, upsample and the filter scripts.

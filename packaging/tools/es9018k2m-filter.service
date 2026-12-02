@@ -1,0 +1,12 @@
+[Unit]
+Description=Load the configured ES9018K2M custom filter
+After=sound.target
+Before=shairport-sync.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/dacctl filter restore
+
+[Install]
+WantedBy=multi-user.target

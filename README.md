@@ -46,10 +46,44 @@ each kernel update), the compiled overlay, and an example `asound.conf` under
 4. Add `dtparam=i2c_arm=on` and `dtoverlay=es9018k2m-dac` to `/boot/firmware/config.txt`
 5. Reboot
 
+## Control tools
+
+The `es9018k2m-tools` package (`sudo apt install es9018k2m-tools`) adds `dacctl`:
+
+    dacctl status                 # lock, sample rate, volume, filter
+    dacctl volume -18             # in dB
+    dacctl filter list
+    dacctl filter load sharp-44   # or "off"
+    dacctl filter ab nos-44       # switch against the built-in filter with Enter
+    dacctl tone -freq 1000 -db -20 -seconds 30
+
+Run it as root or as a member of the `audio` group.
+
+**Keep a filter across reboots:** set `filter = sharp-44` in
+`/etc/es9018k2m/dacctl.conf`. `es9018k2m-filter.service` loads it at boot. No filter is
+set by default.
+
+**Infrared remote:** add `dtoverlay=gpio-ir,gpio_pin=26` to `config.txt`, reboot, then
+`sudo systemctl enable --now es9018k2m-ir`. Volume up, volume down and mute keys change the
+DAC. The kernel's default keymap suits RC-6 MCE remotes; for another remote, read its codes
+with `sudo ir-keytable -s rc0 -p all -t` and
+[load a keymap](https://manpages.debian.org/trixie/ir-keytable/ir-keytable.1.en.html) that
+maps them to `KEY_VOLUMEUP`, `KEY_VOLUMEDOWN` and `KEY_MUTE`. A player that sets the mixer
+itself, such as AirPlay, overrides the remote when it next changes the volume.
+
+## Limit the volume
+
+The module parameter `max_volume_db` caps the mixer for every program, for example below the
+RCA clipping point:
+
+    echo 'options es9018k2m max_volume_db=-6' | sudo tee /etc/modprobe.d/es9018k2m.conf
+
+Reboot to apply it. It limits the DAC's volume control only; the default is no limit.
+
 ## Tools
 
-`firgen` (custom filter generator) and `upsample` (software 8x upsampler) are Go programs
-in [`tools/`](tools/). Release archives for Linux (arm64, amd64) and macOS (arm64) are on the
+`dacctl`, `firgen` (custom filter generator) and `upsample` (software 8x upsampler) are Go
+programs in [`tools/`](tools/). Release archives for Linux (arm64, amd64) and macOS (arm64) are on the
 releases page, with `SHA256SUMS`; or build them with `go build` in each directory.
 
 ## Status
@@ -57,8 +91,9 @@ releases page, with `SHA256SUMS`; or build them with `go build` in each director
 | Verified on a Pi 4B (kernel 6.18) | Not yet verified |
 |---|---|
 | Driver loads, card appears, mixer controls work | Sound of the custom filters (assumptions A1 to A3 in [docs/filters.md](docs/filters.md)) |
-| Custom filter load path: `sharp-44` and `nos-44` load without errors | Whether the Pi's I2S clock runs at 352.8/384 kHz for the oversampling bypass |
+| Custom filter load path: `sharp-44` and `nos-44` load without errors | Whether bypassing the oversampling filter with `upsample` sounds right |
 | A 1 kHz tone plays through `sharp` and the DAC stays locked | Output level and impedance (see [docs/hardware.md](docs/hardware.md)) |
+| The DAC locks at 352.8 and 384 kHz (silent stream) | The IR service with a real remote (tested with injected key events) |
 
 The volume starts at -64 dB when the driver loads. Raise it with `alsamixer`.
 
@@ -75,8 +110,8 @@ datasheet says the input must then already be oversampled 8x (352.8 or 384 kHz).
         aplay -D hw:es9018k2mdac -t raw -f S32_LE -r 352800 -c 2
 
 Rates 44.1, 48, 88.2, 96, 176.4 and 192 kHz are accepted. Turn the switch back on for
-anything not upsampled. Untested on the board: whether the Pi's I2S clock runs at
-352.8/384 kHz, and whether it sounds better.
+anything not upsampled. The Pi's I2S clock does run at 352.8 and 384 kHz: with silent
+streams the DAC locked and measured 352841 and 384044 Hz. Untested: how it sounds.
 
 ## The board
 
