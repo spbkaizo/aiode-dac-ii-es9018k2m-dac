@@ -1,0 +1,71 @@
+name: APT repository
+
+# Called by the release workflow; can also be run by hand for an existing release.
+on:
+  workflow_call:
+    inputs:
+      tag: {required: true, type: string}
+  workflow_dispatch:
+    inputs:
+      tag: {description: Release tag to publish, required: true, type: string}
+
+permissions:
+  contents: write
+
+jobs:
+  apt:
+    name: Publish to the APT repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      HAVE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY != '' }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Skip without a signing key
+        if: env.HAVE_KEY != 'true'
+        run: echo "APT_GPG_PRIVATE_KEY is not set; skipping the APT repository."
+      - uses: actions/checkout@v4
+        if: env.HAVE_KEY == 'true'
+      - name: Fetch the .deb from the release
+        if: env.HAVE_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG" --pattern '*.deb' --dir dist-extra
+      - name: Build and publish the repository
+        if: env.HAVE_KEY == 'true'
+        env:
+          GPG_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y reprepro
+          echo "$GPG_KEY" | gpg --batch --import
+          FPR=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+
+          repo=$(git remote get-url origin)
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --branch gh-pages --depth 1 "$repo" "$RUNNER_TEMP/pages"
+          else
+            git init "$RUNNER_TEMP/pages"
+            git -C "$RUNNER_TEMP/pages" checkout -b gh-pages
+          fi
+          cd "$RUNNER_TEMP/pages"
+
+          mkdir -p conf
+          cat > conf/distributions <<EOT
+          Origin: es9018k2m
+          Label: es9018k2m
+          Codename: stable
+          Architectures: arm64 armhf amd64
+          Components: main
+          Description: ES9018K2M driver for the Aoide DAC II
+          SignWith: $FPR
+          EOT
+          reprepro -b . includedeb stable "$GITHUB_WORKSPACE"/dist-extra/*.deb
+          gpg --armor --export "$FPR" > key.asc
+          touch .nojekyll
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "APT repository for $TAG"
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
