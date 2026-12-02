@@ -31,6 +31,11 @@ On the Pi, from this repository:
 The coefficients are lost when the chip loses power, so load again after a reboot. Loading
 mutes the outputs for about a second per stage.
 
+With the `es9018k2m-tools` package, `dacctl filter load apodizing-44` does the same,
+`dacctl filter ab apodizing-44` compares it with the built-in filter, and a `filter =` line in
+`/etc/es9018k2m/dacctl.conf` loads one at boot. For test A2, `dacctl tone -db -20 -seconds 60`
+plays the 1 kHz tone.
+
 ## Assumptions to confirm
 
 | | Assumption | How to test | Result |

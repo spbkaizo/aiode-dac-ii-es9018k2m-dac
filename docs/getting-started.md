@@ -93,6 +93,13 @@ receiving a clock and what rate it measures.
 `alsactl store` once after you set things up. Note this overrides the driver's defaults on
 the next boot.
 
+### Tools, volume limit and remote
+
+The optional `es9018k2m-tools` package adds `dacctl` (status, volume, filters, test tones),
+loading a filter at boot and infrared volume keys. The driver can also cap the volume for
+every program. See [Control tools](../README.md#control-tools) and
+[Limit the volume](../README.md#limit-the-volume).
+
 ### AirPlay
 
 shairport-sync works with this card. A minimal `/etc/shairport-sync.conf`:

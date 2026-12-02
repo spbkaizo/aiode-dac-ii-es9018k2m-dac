@@ -5,6 +5,16 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `es9018k2m-tools` package with `dacctl`: status, volume, filter loading and A/B switching,
+  test tones, and volume and mute keys from the infrared receiver.
+- `es9018k2m-filter.service` loads the filter named in `/etc/es9018k2m/dacctl.conf` at boot.
+- Module parameter `max_volume_db` caps the volume for every program.
+- CI test that installs, upgrades and removes the packages with a vfat boot partition.
+
+### Changed
+- GitHub Actions moved to current major versions.
+
 ## [0.1.1] - 2026-12-02
 
 ### Fixed
