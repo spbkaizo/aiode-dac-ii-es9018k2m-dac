@@ -1,16 +1,16 @@
 Package: es9018k2m-dkms
-Version: 0.2.0
+Version: 0.3.0
 Architecture: all
 Depends: dkms, raspberrypi-kernel-headers | linux-headers-rpi-v8 | linux-headers-rpi-2712
 Maintainer: Simon B <simonb@kaizo.org>
 Homepage: https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac
 Priority: optional
 Section: sound
-Filename: pool/main/e/es9018k2m-dkms/es9018k2m-dkms_0.2.0_all.deb
-Size: 16422
-SHA256: 1aa4640979484b3294cf56ddd8aa44542d6ca6cdcc45b5e12f2803cfec405435
-SHA1: 9cc22f68ba286ecf9c6638fa67e08fa7d0134e5e
-MD5sum: edc4c95d56cbe10c4133e1ad23a917c3
+Filename: pool/main/e/es9018k2m-dkms/es9018k2m-dkms_0.3.0_all.deb
+Size: 16420
+SHA256: 0cb1d8af970bb2d379ce16d2fcf2cf087cfec105ab74f4f0c2bf9cb5bc9c871c
+SHA1: fd3a3bb1bc65144e6efceb981bdabef6eeaa5cce
+MD5sum: bab31181677f15f578b40426ccdb8adf
 Description: ES9018K2M ASoC codec driver and overlay for the Aoide DAC II
  DKMS source for the ES9018K2M codec driver, plus the device-tree overlay
  (es9018k2m-dac) for the Aoide DAC II Raspberry Pi HAT. The module is rebuilt
@@ -19,7 +19,7 @@ Description: ES9018K2M ASoC codec driver and overlay for the Aoide DAC II
  DAC the default card is in /usr/share/doc/es9018k2m-dkms/examples.
 
 Package: es9018k2m-tools
-Version: 0.2.0
+Version: 0.3.0
 Architecture: amd64
 Depends: alsa-utils
 Recommends: es9018k2m-dkms
@@ -27,11 +27,11 @@ Maintainer: Simon B <simonb@kaizo.org>
 Homepage: https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac
 Priority: optional
 Section: sound
-Filename: pool/main/e/es9018k2m-tools/es9018k2m-tools_0.2.0_amd64.deb
-Size: 1093934
-SHA256: 375a5776e2ffced9eb647db8e6ff4e5a2797900cc6edc1e9a47ec16540b9f8c3
-SHA1: 9b591aaec16f1e385551b0eebe9096db2549171a
-MD5sum: fec6fb8f040f54e83bfc62a7c17c671e
+Filename: pool/main/e/es9018k2m-tools/es9018k2m-tools_0.3.0_amd64.deb
+Size: 1095182
+SHA256: 9a575baecfa882c53dbd79c59a49d5dd7770ded1a7c243f25a4d70da4a902db5
+SHA1: 892aa04d8e489fe8652f9459afe1c046cf57c062
+MD5sum: 8e96b654efe4332a51678f43004ea0de
 Description: control tools for the Aoide DAC II (ES9018K2M)
  dacctl shows the DAC's state, sets the volume, loads the custom oversampling
  filters (also at boot), plays test tones and follows the on-board infrared
