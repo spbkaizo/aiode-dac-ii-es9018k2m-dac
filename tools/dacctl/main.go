@@ -19,6 +19,7 @@ const usage = `usage: dacctl [-card name] <command>
   filter load <name>|off     load a custom filter, or go back to the built-in one
   filter restore             load the filter named in the config file (used at boot)
   filter ab <name>           load a filter and switch between it and the built-in one
+  preset vendor|default      sound settings of the board maker's driver, or the chip's own
   tone [-freq Hz] [-db dBFS] [-rate Hz] [-seconds n]
                              play a sine wave, for measurements
   ir                         act on volume and mute keys from the IR receiver
@@ -70,6 +71,8 @@ func (a app) run(args []string) error {
 		return a.volume(rest)
 	case "filter":
 		return a.filter(rest)
+	case "preset":
+		return a.preset(rest)
 	case "tone":
 		return a.tone(rest)
 	case "ir":
