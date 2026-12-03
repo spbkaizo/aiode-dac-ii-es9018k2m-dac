@@ -23,6 +23,8 @@ func (a app) status() error {
 		{"Automuted", "DAC Automuted"},
 		{"Built-in shape", "DSP Filter Shape"},
 		{"Custom filter", "Custom Filter Switch"},
+		{"THD comp.", "THD Compensation Switch"},
+		{"Automute time", "Automute Time"},
 		{"Oversampling", "Oversampling Filter Switch"},
 	} {
 		v, err := a.mixer.get(c.control)

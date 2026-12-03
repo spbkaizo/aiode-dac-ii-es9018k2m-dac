@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -116,6 +117,31 @@ func TestABRestoresSwitch(t *testing.T) {
 	want := "Custom Filter Switch=off,Custom Filter Switch=on,Custom Filter Switch=off"
 	if got := strings.Join(f.calls, ","); got != want {
 		t.Fatalf("calls %s", got)
+	}
+}
+
+func TestPresets(t *testing.T) {
+	controls := func(name string) map[string]bool {
+		m := map[string]bool{}
+		for _, s := range presets[name] {
+			m[s.control] = true
+		}
+		return m
+	}
+	if v, d := controls("vendor"), controls("default"); !reflect.DeepEqual(v, d) {
+		t.Fatalf("presets set different controls: %v and %v", v, d)
+	}
+	a, f, _ := newApp(t)
+	if err := a.run([]string{"preset", "vendor"}); err != nil {
+		t.Fatal(err)
+	}
+	if f.values["THD 2nd Harmonic Coefficient"] != "272" || f.values["DSP Filter Shape"] != "2" {
+		t.Fatalf("values %v", f.values)
+	}
+	for _, bad := range [][]string{{"preset"}, {"preset", "loud"}} {
+		if a.run(bad) != errUsage {
+			t.Errorf("%v accepted", bad)
+		}
 	}
 }
 

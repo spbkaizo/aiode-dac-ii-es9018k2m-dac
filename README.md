@@ -55,9 +55,18 @@ The `es9018k2m-tools` package (`sudo apt install es9018k2m-tools`) adds `dacctl`
     dacctl filter list
     dacctl filter load sharp-44   # or "off"
     dacctl filter ab nos-44       # switch against the built-in filter with Enter
+    dacctl preset vendor          # or "default"; see below
     dacctl tone -freq 1000 -db -20 -seconds 30
 
 Run it as root or as a member of the `audio` group.
+
+**Vendor preset:** `dacctl preset vendor` applies the sound settings of the board maker's
+closed driver, as
+[measured by kaycho-yuc](https://github.com/kaycho-yuc/aoide-dacii-linux-driver/blob/main/docs/register-map.md):
+minimum phase filter, THD compensation (2nd harmonic 272) and automute at -111 dB.
+`dacctl preset default` returns those controls to the chip's own values. Neither changes the
+volume. The vendor's -0.78 dB master trim is not applied. Nothing here shows that the vendor
+settings measure or sound better. `sudo alsactl store` keeps them across reboots.
 
 **Keep a filter across reboots:** set `filter = sharp-44` in
 `/etc/es9018k2m/dacctl.conf`. `es9018k2m-filter.service` loads it at boot. No filter is
