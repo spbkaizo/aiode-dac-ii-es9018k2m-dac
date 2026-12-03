@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
 - `dacctl preset vendor|default`: the sound settings of the board maker's driver, or the
   chip's own. `dacctl status` also shows THD compensation and the automute time.
