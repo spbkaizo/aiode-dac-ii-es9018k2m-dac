@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
 ### Added
 - `dacctl filter restore` also applies `volume` and `set <control> = <value>` lines from
   `dacctl.conf` at boot, after the saved mixer state.
