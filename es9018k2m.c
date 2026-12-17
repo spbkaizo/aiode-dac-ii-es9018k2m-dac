@@ -170,7 +170,9 @@ static int es9018k2m_thd_get(struct snd_kcontrol *kcontrol,
 	s16 value;
 	int ret;
 
+	mutex_lock(&priv->lock);
 	ret = es9018k2m_thd_read(priv, kcontrol->private_value, &value);
+	mutex_unlock(&priv->lock);
 	if (ret)
 		return ret;
 
@@ -191,18 +193,20 @@ static int es9018k2m_thd_put(struct snd_kcontrol *kcontrol,
 	if (value < S16_MIN || value > S16_MAX)
 		return -EINVAL;
 
+	mutex_lock(&priv->lock);
 	ret = es9018k2m_thd_read(priv, reg, &old);
-	if (ret)
-		return ret;
-	if (value == old)
-		return 0;
+	if (ret || value == old)
+		goto unlock;
 
 	ret = regmap_write(priv->regmap, reg, value & 0xff);
-	if (ret)
-		return ret;
-	ret = regmap_write(priv->regmap, reg + 1, (value >> 8) & 0xff);
+	if (!ret)
+		ret = regmap_write(priv->regmap, reg + 1, (value >> 8) & 0xff);
+	if (!ret)
+		ret = 1;	/* value changed */
+unlock:
+	mutex_unlock(&priv->lock);
 
-	return ret ? ret : 1;
+	return ret;
 }
 
 #define ES9018K2M_THD(xname, xreg) {			\
@@ -367,12 +371,16 @@ static int es9018k2m_rate_get(struct snd_kcontrol *kcontrol,
 		return 0;
 
 	/* Reading the low byte latches the other three */
+	mutex_lock(&priv->lock);
 	for (i = 0; i < 4; i++) {
 		ret = regmap_read(priv->regmap, ES9018K2M_DPLL_RATIO + i, &byte);
 		if (ret)
-			return ret;
+			break;
 		ratio |= byte << (8 * i);
 	}
+	mutex_unlock(&priv->lock);
+	if (ret)
+		return ret;
 
 	uc->value.integer.value[0] = ((u64)ratio * priv->mclk_rate) >> 32;
 	return 0;
@@ -559,6 +567,19 @@ static int es9018k2m_hw_params(struct snd_pcm_substream *substream,
 	struct snd_soc_component *component = dai->component;
 	unsigned int length, stop_div;
 	int ret;
+
+	/*
+	 * With its own filter bypassed the chip needs input that is already
+	 * oversampled 8x.  The switch may have been restored after a reboot.
+	 */
+	if (params_rate(params) < ES9018K2M_BYPASS_MIN_RATE &&
+	    (snd_soc_component_read(component, ES9018K2M_INPUT_SELECT) &
+	     ES9018K2M_BYPASS_OSF)) {
+		dev_err_ratelimited(component->dev,
+				    "%u Hz refused: turn on 'Oversampling Filter Switch' or upsample to 352.8/384 kHz\n",
+				    params_rate(params));
+		return -EINVAL;
+	}
 
 	switch (params_format(params)) {
 	case SNDRV_PCM_FORMAT_S16_LE:

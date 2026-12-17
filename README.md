@@ -19,7 +19,7 @@ the sound card itself is the kernel's `simple-audio-card`, described in the over
 
 New here? See the [getting started guide](docs/getting-started.md) (Raspberry Pi OS, Volumio, AirPlay, troubleshooting).
 
-**From the APT repository** (signed; available once the first release is published):
+**From the APT repository** (signed):
 
     sudo curl -fsSL https://spbkaizo.github.io/aiode-dac-ii-es9018k2m-dac/key.asc \
         -o /etc/apt/keyrings/es9018k2m.asc
@@ -119,7 +119,7 @@ datasheet says the input must then already be oversampled 8x (352.8 or 384 kHz).
         aplay -D hw:es9018k2mdac -t raw -f S32_LE -r 352800 -c 2
 
 Rates 44.1, 48, 88.2, 96, 176.4 and 192 kHz are accepted. Turn the switch back on for
-anything not upsampled. The Pi's I2S clock does run at 352.8 and 384 kHz: with silent
+anything not upsampled: while it is off, the driver refuses to play below 352.8 kHz. The Pi's I2S clock does run at 352.8 and 384 kHz: with silent
 streams the DAC locked and measured 352841 and 384044 Hz. Untested: how it sounds.
 
 ## The board
@@ -194,6 +194,5 @@ while a stage loads. A bad filter gives noise or distortion, so keep the volume 
 first time. The V-revision chip is required.
 
 Not implemented: the DAC as I2S clock master (the 100 MHz oscillator cannot make
-standard sample rates that way), DSD, S/PDIF input, and bypassing the oversampling filter
-(it needs an external 8x oversampler). Master trim only lowers the level, so the volume
+standard sample rates that way), DSD and S/PDIF input. Master trim only lowers the level, so the volume
 control already covers it.

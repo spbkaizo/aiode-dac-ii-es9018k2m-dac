@@ -21,7 +21,7 @@ that matches your software.
 
 Run as root on the Pi.
 
-**Quick way:** once a release exists, `apt install ./es9018k2m-dkms_*.deb` (from the
+**Quick way:** `apt install ./es9018k2m-dkms_*.deb` (from the
 [releases page](https://github.com/spbkaizo/aiode-dac-ii-es9018k2m-dac/releases)) does steps 1
 to 4 below; then do steps 5 and 6. The package's postinst prints the two `config.txt` lines.
 The manual steps follow.
@@ -169,6 +169,7 @@ Anything that outputs to ALSA works once the card is visible. Examples:
 | Silent | Volume is -64 dB by default, and `alsactl` may have restored an old state; check `amixer -c es9018k2mdac` and `DAC Locked` |
 | Very quiet through headphones | Raise `Digital Playback Volume`; the headphone jack has its own amplifier |
 | Clipping at high volume | Lower the volume or use a lower `volume_max_db`; the line output clips at 0 dBFS |
+| Playback fails with "Invalid argument" | `Oversampling Filter Switch` is off, so only 352.8 and 384 kHz are accepted; turn it on (`dmesg` says so) |
 | Cracks or lost lock | `DAC Locked` goes off when the clock is lost; try a different DPLL Bandwidth value |
 
 ## Other docs
