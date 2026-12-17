@@ -16,6 +16,8 @@ type mixer interface {
 	// get returns a control's current value as amixer prints it.
 	get(control string) (string, error)
 	set(control, value string) error
+	// contents returns every control, as "amixer contents" prints them.
+	contents() (string, error)
 	// simple runs "amixer sget" or "sset" on a simple control.
 	simple(args ...string) (string, error)
 }
@@ -47,9 +49,12 @@ func (m amixer) get(control string) (string, error) {
 }
 
 func (m amixer) set(control, value string) error {
-	_, err := m.run("-q", "cset", "name="+quote(control), value)
+	// "--" stops amixer reading a negative value as an option
+	_, err := m.run("-q", "--", "cset", "name="+quote(control), value)
 	return err
 }
+
+func (m amixer) contents() (string, error) { return m.run("contents") }
 
 func (m amixer) simple(args ...string) (string, error) { return m.run(args...) }
 
