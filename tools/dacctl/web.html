@@ -13,6 +13,10 @@ form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
 button { font: inherit; padding: .7rem 1rem; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; }
 dd { margin: 0; }
+.setting { align-items: end; flex-wrap: nowrap; margin: .6rem 0; }
+.setting label { flex: 1; display: grid; gap: .2rem; }
+small { opacity: .7; }
+select, input { font: inherit; padding: .5rem; }
 .error { border: 2px solid #c33; padding: .7rem; }
 </style>
 </head>
@@ -20,11 +24,12 @@ dd { margin: 0; }
 <h1>Aoide DAC II</h1>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <dl>
-<dt>Locked</dt><dd>{{.Locked}}</dd>
-<dt>Measured rate</dt><dd>{{.Rate}} Hz</dd>
+<dt>Playing</dt><dd>{{.Stream}}</dd>
+<dt>DAC locked</dt><dd>{{.Locked}}{{if eq .Locked "on"}} at {{.Rate}} Hz{{end}}</dd>
+<dt>Automuted</dt><dd>{{.Automuted}}</dd>
 <dt>Volume</dt><dd>{{.Volume}}</dd>
-<dt>Custom filter</dt><dd>{{.Custom}}</dd>
-<dt>Oversampling</dt><dd>{{.Oversampling}}</dd>
+<dt>Filter in use</dt><dd>{{if .Custom}}custom: {{.Loaded}}{{else}}built-in{{end}}</dd>
+<dt>Custom filter loaded</dt><dd>{{.Loaded}}</dd>
 </dl>
 <p><a href=".">Refresh</a></p>
 
@@ -39,13 +44,6 @@ dd { margin: 0; }
 <button name="value" value="-30">-30</button>
 <button name="value" value="-20">-20</button>
 <button name="value" value="-12">-12</button>
-</form>
-
-<h2>Built-in filter shape</h2>
-<form method="post" action="shape">
-<button name="value" value="0" aria-pressed="{{eq .Shape "0"}}">{{if eq .Shape "0"}}&#10003; {{end}}Fast</button>
-<button name="value" value="1" aria-pressed="{{eq .Shape "1"}}">{{if eq .Shape "1"}}&#10003; {{end}}Slow</button>
-<button name="value" value="2" aria-pressed="{{eq .Shape "2"}}">{{if eq .Shape "2"}}&#10003; {{end}}Minimum phase</button>
 </form>
 
 {{if .Filters}}
@@ -65,5 +63,20 @@ dd { margin: 0; }
 <button name="value" value="default">Chip default</button>
 <button name="value" value="vendor">Vendor</button>
 </form>
+
+{{range .Groups}}
+<h2>{{.Title}}</h2>
+{{range $f := .Fields}}
+<form method="post" action="control" class="setting">
+<input type="hidden" name="name" value="{{$f.Name}}">
+<label>{{$f.Name}}{{with $f.Help}}<small>{{.}}</small>{{end}}
+{{if $f.Options}}<select name="value">
+{{range $f.Options}}<option value="{{.Value}}"{{if eq .Value $f.Value}} selected{{end}}>{{.Label}}</option>
+{{end}}</select>{{else}}<input type="number" name="value" value="{{$f.Value}}" min="{{$f.Min}}" max="{{$f.Max}}" required>{{end}}
+</label>
+<button>Set</button>
+</form>
+{{end}}
+{{end}}
 </body>
 </html>

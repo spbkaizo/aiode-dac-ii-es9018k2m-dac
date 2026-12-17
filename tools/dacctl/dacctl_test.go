@@ -36,6 +36,11 @@ func (f *fake) set(c, v string) error {
 	return nil
 }
 
+func (f *fake) contents() (string, error) {
+	data, err := os.ReadFile("testdata/contents.txt")
+	return string(data), err
+}
+
 func (f *fake) simple(args ...string) (string, error) {
 	f.calls = append(f.calls, strings.Join(args, " "))
 	return "  Front Left: Playback 219 [86%] [-18.00dB] [on]\n  Front Right: Playback 219 [86%] [-18.00dB] [on]\n", nil

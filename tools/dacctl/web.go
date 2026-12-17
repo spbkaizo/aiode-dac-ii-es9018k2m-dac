@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,17 +30,21 @@ const (
 )
 
 type web struct {
-	app   app
-	maxDB float64
-	hosts []string   // host names accepted besides IP addresses
-	mu    sync.Mutex // one mixer operation at a time
+	app    app
+	maxDB  float64
+	params string     // ALSA's hw_params file for the playback stream
+	hosts  []string   // host names accepted besides IP addresses
+	mu     sync.Mutex // one mixer operation at a time
 }
 
 type webData struct {
-	Locked, Rate, Volume, Shape, Custom, Oversampling string
-	MaxDB                                             float64
-	Filters                                           []string
-	Error                                             string
+	Locked, Automuted, Rate, Stream, Volume string
+	Custom                                  bool
+	Loaded                                  string
+	MaxDB                                   float64
+	Filters                                 []string
+	Groups                                  []group
+	Error                                   string
 }
 
 // serveWeb serves the control page until it fails.
@@ -64,7 +69,8 @@ func (a app) serveWeb() error {
 	hosts := []string{"localhost", name, name + ".local"}
 	// Other names this machine is known by, such as its full DNS name
 	hosts = append(hosts, strings.Fields(strings.ReplaceAll(conf["web_hosts"], ",", " "))...)
-	w := &web{app: a, maxDB: maxDB, hosts: hosts}
+	params := filepath.Join("/proc/asound", a.mixer.cardName(), "pcm0p/sub0/hw_params")
+	w := &web{app: a, maxDB: maxDB, hosts: hosts, params: params}
 	server := &http.Server{
 		Addr:         listen,
 		Handler:      w.handler(),
@@ -79,9 +85,11 @@ func (w *web) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", w.page)
 	mux.HandleFunc("POST /volume", w.action(w.setVolume))
-	mux.HandleFunc("POST /shape", w.action(w.setShape))
+	mux.HandleFunc("POST /control", w.action(w.setControl))
 	mux.HandleFunc("POST /filter", w.action(w.setFilter))
-	mux.HandleFunc("POST /preset", w.action(func(a app, v string) error { return a.preset([]string{v}) }))
+	mux.HandleFunc("POST /preset", w.action(func(a app, r *http.Request) error {
+		return a.preset([]string{r.PostFormValue("value")})
+	}))
 	protected := http.NewCrossOriginProtection().Handler(mux)
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		// A web site can point its own name at this address (DNS rebinding)
@@ -109,18 +117,17 @@ func (w *web) knownHost(hostport string) bool {
 	return false
 }
 
-// action runs one change for the form field "value", then shows the page again.
-func (w *web) action(change func(app, string) error) http.HandlerFunc {
+// action runs one change for a submitted form, then shows the page again.
+func (w *web) action(change func(app, *http.Request) error) http.HandlerFunc {
 	return func(rw http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(rw, r.Body, 1<<10)
-		value := r.PostFormValue("value")
 		w.mu.Lock()
 		a := w.app
 		a.out = io.Discard // the commands print for the terminal
-		err := change(a, value)
+		err := change(a, r)
 		w.mu.Unlock()
 		if errors.Is(err, errUsage) {
-			err = fmt.Errorf("bad value %q", value)
+			err = fmt.Errorf("bad value %q", r.PostFormValue("value"))
 		}
 		if err != nil {
 			w.render(rw, http.StatusBadRequest, err)
@@ -130,7 +137,8 @@ func (w *web) action(change func(app, string) error) http.HandlerFunc {
 	}
 }
 
-func (w *web) setVolume(a app, value string) error {
+func (w *web) setVolume(a app, r *http.Request) error {
+	value := r.PostFormValue("value")
 	db, err := strconv.ParseFloat(value, 64)
 	if err == nil && db > w.maxDB {
 		return fmt.Errorf("the web page is limited to %g dB", w.maxDB)
@@ -138,14 +146,20 @@ func (w *web) setVolume(a app, value string) error {
 	return a.volume([]string{value})
 }
 
-func (w *web) setShape(a app, value string) error {
-	if value != "0" && value != "1" && value != "2" {
-		return errUsage
+func (w *web) setControl(a app, r *http.Request) error {
+	out, err := a.mixer.contents()
+	if err != nil {
+		return err
 	}
-	return a.mixer.set("DSP Filter Shape", value)
+	name, value := r.PostFormValue("name"), r.PostFormValue("value")
+	if err := check(parseContents(out), name, value); err != nil {
+		return err
+	}
+	return a.mixer.set(name, value)
 }
 
-func (w *web) setFilter(a app, value string) error {
+func (w *web) setFilter(a app, r *http.Request) error {
+	value := r.PostFormValue("value")
 	// "on" returns to the filter already loaded, for comparing by ear
 	if value == "on" {
 		// The coefficient RAM is empty after power on
@@ -194,28 +208,20 @@ func (w *web) render(rw http.ResponseWriter, code int, failure error) {
 
 // read gathers what the page shows.  Caller holds mu.
 func (w *web) read() (webData, error) {
-	d := webData{MaxDB: w.maxDB}
-	var errs []error
-	get := func(control string) string {
-		v, err := w.app.mixer.get(control)
-		if err != nil {
-			errs = append(errs, err)
-		}
-		return v
-	}
-	d.Locked = get("DAC Locked")
-	d.Rate = get("DAC Measured Sample Rate")
-	d.Shape = get("DSP Filter Shape")
-	d.Custom = get("Custom Filter Switch")
-	d.Oversampling = get("Oversampling Filter Switch")
-	var err error
-	if d.Volume, err = w.app.currentVolume(); err != nil {
-		errs = append(errs, err)
-	}
+	d := webData{MaxDB: w.maxDB, Stream: stream(w.params)}
 	// A missing filter directory only hides the filter buttons
 	d.Filters, _ = w.app.filters()
-	if len(errs) > 0 {
-		return d, errs[0]
+	out, err := w.app.mixer.contents()
+	if err != nil {
+		return d, err
 	}
-	return d, nil
+	all := parseContents(out)
+	d.Locked = all["DAC Locked"].value
+	d.Automuted = all["DAC Automuted"].value
+	d.Rate = all["DAC Measured Sample Rate"].value
+	d.Custom = all["Custom Filter Switch"].value == "on"
+	d.Loaded = loadedFilter(w.app.filterDir, all)
+	d.Groups = groups(all)
+	d.Volume, err = w.app.currentVolume()
+	return d, err
 }
