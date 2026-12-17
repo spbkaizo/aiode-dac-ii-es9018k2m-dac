@@ -4,6 +4,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -130,14 +131,26 @@ func (a app) load(name string) error {
 	return nil
 }
 
-// restore loads the configured filter, waiting for the card to appear at boot.
+// restore applies the settings and the filter named in the configuration file,
+// waiting for the card to appear at boot.  Settings are lines such as
+// "set DPLL Bandwidth = 3" and "volume = -30"; the filter is "filter = sharp-44".
 func (a app) restore(wait time.Duration) error {
 	conf, err := readConfig(a.config)
 	if err != nil {
 		return err
 	}
-	name := conf["filter"]
-	if name == "" || name == "off" {
+	var settings []string
+	for key := range conf {
+		if _, ok := strings.CutPrefix(key, "set "); ok {
+			settings = append(settings, key)
+		}
+	}
+	sort.Strings(settings)
+	name, volume := conf["filter"], conf["volume"]
+	if name == "off" {
+		name = ""
+	}
+	if name == "" && volume == "" && len(settings) == 0 {
 		fmt.Fprintln(a.out, "no filter configured; leaving the built-in filter")
 		return nil
 	}
@@ -151,11 +164,39 @@ func (a app) restore(wait time.Duration) error {
 		}
 		time.Sleep(time.Second)
 	}
-	if err := a.load(name); err != nil {
-		return err
+
+	// Carry on past a bad line, so one typo does not undo the rest
+	var errs []error
+	if len(settings) > 0 {
+		out, err := a.mixer.contents()
+		if err != nil {
+			return err
+		}
+		known := parseContents(out)
+		for _, key := range settings {
+			control := strings.TrimPrefix(key, "set ")
+			if err := check(known, control, conf[key]); err != nil {
+				errs = append(errs, err)
+			} else if err := a.mixer.set(control, conf[key]); err != nil {
+				errs = append(errs, err)
+			} else {
+				fmt.Fprintf(a.out, "set %s = %s\n", control, conf[key])
+			}
+		}
 	}
-	fmt.Fprintln(a.out, "loaded", name)
-	return nil
+	if volume != "" {
+		if err := a.volume([]string{volume}); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if name == "" {
+		fmt.Fprintln(a.out, "no filter configured; leaving the built-in filter")
+	} else if err := a.load(name); err != nil {
+		errs = append(errs, err)
+	} else {
+		fmt.Fprintln(a.out, "loaded", name)
+	}
+	return errors.Join(errs...)
 }
 
 func (a app) filter(args []string) error {

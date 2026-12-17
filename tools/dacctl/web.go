@@ -40,6 +40,7 @@ type web struct {
 type webData struct {
 	Locked, Automuted, Rate, Stream, Volume string
 	Custom                                  bool
+	ReadOnly                                bool
 	Loaded                                  string
 	MaxDB                                   float64
 	Filters                                 []string
@@ -208,7 +209,7 @@ func (w *web) render(rw http.ResponseWriter, code int, failure error) {
 
 // read gathers what the page shows.  Caller holds mu.
 func (w *web) read() (webData, error) {
-	d := webData{MaxDB: w.maxDB, Stream: stream(w.params)}
+	d := webData{MaxDB: w.maxDB, Stream: stream(w.params), ReadOnly: readOnlyRoot()}
 	// A missing filter directory only hides the filter buttons
 	d.Filters, _ = w.app.filters()
 	out, err := w.app.mixer.contents()

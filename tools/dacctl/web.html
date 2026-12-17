@@ -17,12 +17,14 @@ dd { margin: 0; }
 .setting label { flex: 1; display: grid; gap: .2rem; }
 small { opacity: .7; }
 select, input { font: inherit; padding: .5rem; }
+.notice { border: 2px solid #c90; padding: .7rem; }
 .error { border: 2px solid #c33; padding: .7rem; }
 </style>
 </head>
 <body>
 <h1>Aoide DAC II</h1>
 {{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if .ReadOnly}}<p class="notice">This system is read-only. Changes made here last until the next reboot or power cut; the system's own configuration sets what it starts with.</p>{{end}}
 <dl>
 <dt>Playing</dt><dd>{{.Stream}}</dd>
 <dt>DAC locked</dt><dd>{{.Locked}}{{if eq .Locked "on"}} at {{.Rate}} Hz{{end}}</dd>

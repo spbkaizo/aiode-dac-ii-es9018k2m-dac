@@ -191,6 +191,21 @@ func unpad(list string) string {
 	return list
 }
 
+// readOnlyRoot reports a root file system held in RAM over a read-only card,
+// where nothing changed here outlives a reboot.
+func readOnlyRoot() bool {
+	mounts, err := os.ReadFile("/proc/mounts")
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(mounts), "\n") {
+		if f := strings.Fields(line); len(f) > 2 && f[1] == "/" && f[2] == "overlay" {
+			return true
+		}
+	}
+	return false
+}
+
 // stream describes what is playing, from ALSA's hw_params file.
 func stream(path string) string {
 	data, err := os.ReadFile(path)

@@ -113,6 +113,35 @@ func TestRestore(t *testing.T) {
 	}
 }
 
+func TestRestoreSettings(t *testing.T) {
+	a, f, out := newApp(t)
+	conf := "volume = -30\nset DPLL Bandwidth = 3\nset THD 2nd Harmonic Coefficient = -40\nset Digital Playback Volume = 255,255\nset No Such Thing = 1\nset DSP Filter Shape = 9\nfilter = sharp-44\n"
+	if err := os.WriteFile(a.config, []byte(conf), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := a.restore(0)
+	if err == nil {
+		t.Fatal("bad lines went unreported")
+	}
+	for _, bad := range []string{"Digital Playback Volume", "No Such Thing", "DSP Filter Shape"} {
+		if !strings.Contains(err.Error(), bad) {
+			t.Errorf("no complaint about %s: %v", bad, err)
+		}
+	}
+	got := strings.Join(f.calls, ",")
+	for _, want := range []string{"DPLL Bandwidth=3", "THD 2nd Harmonic Coefficient=-40", "sset Digital -30.0dB"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+	if strings.Contains(got, "Digital Playback Volume=") || strings.Contains(got, "No Such Thing") {
+		t.Errorf("refused setting applied: %s", got)
+	}
+	if !strings.Contains(out.String(), "loaded sharp-44") {
+		t.Errorf("filter skipped after bad lines: %q", out)
+	}
+}
+
 func TestABRestoresSwitch(t *testing.T) {
 	a, f, _ := newApp(t)
 	a.in = strings.NewReader("\n\nq\n")
