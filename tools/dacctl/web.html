@@ -29,12 +29,12 @@ dd { margin: 0; }
 <p><a href=".">Refresh</a></p>
 
 <h2>Volume (limit {{.MaxDB}} dB)</h2>
-<form method="post" action="/volume">
+<form method="post" action="volume">
 <input type="number" name="value" min="-127.5" max="{{.MaxDB}}" step="0.5" required aria-label="Volume in dB">
 <button>Set</button>
 </form>
 <p></p>
-<form method="post" action="/volume">
+<form method="post" action="volume">
 <button name="value" value="-40">-40</button>
 <button name="value" value="-30">-30</button>
 <button name="value" value="-20">-20</button>
@@ -42,7 +42,7 @@ dd { margin: 0; }
 </form>
 
 <h2>Built-in filter shape</h2>
-<form method="post" action="/shape">
+<form method="post" action="shape">
 <button name="value" value="0" aria-pressed="{{eq .Shape "0"}}">{{if eq .Shape "0"}}&#10003; {{end}}Fast</button>
 <button name="value" value="1" aria-pressed="{{eq .Shape "1"}}">{{if eq .Shape "1"}}&#10003; {{end}}Slow</button>
 <button name="value" value="2" aria-pressed="{{eq .Shape "2"}}">{{if eq .Shape "2"}}&#10003; {{end}}Minimum phase</button>
@@ -50,18 +50,18 @@ dd { margin: 0; }
 
 {{if .Filters}}
 <h2>Custom filter (experimental: keep the volume low)</h2>
-<form method="post" action="/filter">
+<form method="post" action="filter">
 {{range .Filters}}<button name="value" value="{{.}}">Load {{.}}</button>
 {{end}}</form>
 <p>Compare:</p>
-<form method="post" action="/filter">
+<form method="post" action="filter">
 <button name="value" value="off">Built-in</button>
 <button name="value" value="on">Loaded custom</button>
 </form>
 {{end}}
 
 <h2>Preset</h2>
-<form method="post" action="/preset">
+<form method="post" action="preset">
 <button name="value" value="default">Chip default</button>
 <button name="value" value="vendor">Vendor</button>
 </form>
