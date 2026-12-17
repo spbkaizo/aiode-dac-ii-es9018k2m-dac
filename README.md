@@ -70,7 +70,9 @@ volume. The vendor's -0.78 dB master trim is not applied. Nothing here shows tha
 settings measure or sound better. `sudo alsactl store` keeps them across reboots.
 
 **Keep a filter across reboots:** set `filter = sharp-44` in
-`/etc/es9018k2m/dacctl.conf`. `es9018k2m-filter.service` loads it at boot. No filter is
+`/etc/es9018k2m/dacctl.conf`. `es9018k2m-filter.service` loads it at boot, after the saved
+mixer state. The same file can set `volume = -30` and any setting from the web page with
+lines such as `set DPLL Bandwidth = 3`. No filter is
 set by default.
 
 **Web page:** what is playing, which filter is loaded, volume, presets and every chip setting

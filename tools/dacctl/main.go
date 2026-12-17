@@ -17,7 +17,7 @@ const usage = `usage: dacctl [-card name] <command>
   volume [dB]                show or set the volume (0 or negative dB)
   filter list                filters that can be loaded
   filter load <name>|off     load a custom filter, or go back to the built-in one
-  filter restore             load the filter named in the config file (used at boot)
+  filter restore             apply the settings, volume and filter in the config file (used at boot)
   filter ab <name>           load a filter and switch between it and the built-in one
   preset vendor|default      sound settings of the board maker's driver, or the chip's own
   tone [-freq Hz] [-db dBFS] [-rate Hz] [-seconds n]

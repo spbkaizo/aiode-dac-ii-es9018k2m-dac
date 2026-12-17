@@ -1,6 +1,7 @@
 [Unit]
-Description=Load the configured ES9018K2M custom filter
-After=sound.target
+Description=Apply the configured ES9018K2M settings and custom filter
+# After alsa-restore, so these settings win over the saved mixer state
+After=sound.target alsa-restore.service
 Before=shairport-sync.service
 
 [Service]
