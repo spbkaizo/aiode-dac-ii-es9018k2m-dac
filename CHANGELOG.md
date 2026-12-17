@@ -5,6 +5,8 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Added
 - Web page: what is playing, the name of the loaded custom filter, and forms for the other
   mixer settings.
