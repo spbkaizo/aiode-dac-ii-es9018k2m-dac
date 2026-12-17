@@ -5,6 +5,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `dacctl web` and `es9018k2m-web.service`: a control page for a browser, off by default.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

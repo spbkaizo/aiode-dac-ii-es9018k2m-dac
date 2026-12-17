@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aoide DAC II</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 1.05rem system-ui, sans-serif; max-width: 30rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.3rem; }
+h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
+button { font: inherit; padding: .7rem 1rem; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; }
+dd { margin: 0; }
+.error { border: 2px solid #c33; padding: .7rem; }
+</style>
+</head>
+<body>
+<h1>Aoide DAC II</h1>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+<dl>
+<dt>Locked</dt><dd>{{.Locked}}</dd>
+<dt>Measured rate</dt><dd>{{.Rate}} Hz</dd>
+<dt>Volume</dt><dd>{{.Volume}}</dd>
+<dt>Custom filter</dt><dd>{{.Custom}}</dd>
+<dt>Oversampling</dt><dd>{{.Oversampling}}</dd>
+</dl>
+<p><a href="/">Refresh</a></p>
+
+<h2>Volume (limit {{.MaxDB}} dB)</h2>
+<form method="post" action="/volume">
+<input type="number" name="value" min="-127.5" max="{{.MaxDB}}" step="0.5" required aria-label="Volume in dB">
+<button>Set</button>
+</form>
+<p></p>
+<form method="post" action="/volume">
+<button name="value" value="-40">-40</button>
+<button name="value" value="-30">-30</button>
+<button name="value" value="-20">-20</button>
+<button name="value" value="-12">-12</button>
+</form>
+
+<h2>Built-in filter shape</h2>
+<form method="post" action="/shape">
+<button name="value" value="0" aria-pressed="{{eq .Shape "0"}}">{{if eq .Shape "0"}}&#10003; {{end}}Fast</button>
+<button name="value" value="1" aria-pressed="{{eq .Shape "1"}}">{{if eq .Shape "1"}}&#10003; {{end}}Slow</button>
+<button name="value" value="2" aria-pressed="{{eq .Shape "2"}}">{{if eq .Shape "2"}}&#10003; {{end}}Minimum phase</button>
+</form>
+
+{{if .Filters}}
+<h2>Custom filter (experimental: keep the volume low)</h2>
+<form method="post" action="/filter">
+{{range .Filters}}<button name="value" value="{{.}}">Load {{.}}</button>
+{{end}}</form>
+<p>Compare:</p>
+<form method="post" action="/filter">
+<button name="value" value="off">Built-in</button>
+<button name="value" value="on">Loaded custom</button>
+</form>
+{{end}}
+
+<h2>Preset</h2>
+<form method="post" action="/preset">
+<button name="value" value="default">Chip default</button>
+<button name="value" value="vendor">Vendor</button>
+</form>
+</body>
+</html>

@@ -57,6 +57,7 @@ The `es9018k2m-tools` package (`sudo apt install es9018k2m-tools`) adds `dacctl`
     dacctl filter ab nos-44       # switch against the built-in filter with Enter
     dacctl preset vendor          # or "default"; see below
     dacctl tone -freq 1000 -db -20 -seconds 30
+    dacctl web                    # control page, see below
 
 Run it as root or as a member of the `audio` group.
 
@@ -71,6 +72,13 @@ settings measure or sound better. `sudo alsactl store` keeps them across reboots
 **Keep a filter across reboots:** set `filter = sharp-44` in
 `/etc/es9018k2m/dacctl.conf`. `es9018k2m-filter.service` loads it at boot. No filter is
 set by default.
+
+**Web page:** status, volume, filters and presets from a browser. It is off until you run
+`sudo systemctl enable --now es9018k2m-web`, and then listens on `127.0.0.1:8032`. To use it
+from a phone, set `web_listen = 0.0.0.0:8032` in `/etc/es9018k2m/dacctl.conf`, restart the
+service and open `http://<hostname>.local:8032`. **It has no login:** anyone on that network
+can change the settings, so use it only on a network you trust. The page will not set the
+volume above -6 dB (`web_max_db`); other programs are not limited by this.
 
 **Infrared remote:** add `dtoverlay=gpio-ir,gpio_pin=26` to `config.txt`, reboot, then
 `sudo systemctl enable --now es9018k2m-ir`. Volume up, volume down and mute keys change the
