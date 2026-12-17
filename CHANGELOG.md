@@ -12,6 +12,7 @@ follow [Semantic Versioning](https://semver.org/).
 - The driver refuses playback below 352.8 kHz while "Oversampling Filter Switch" is off.
 
 ### Fixed
+- The custom filters played about 24 dB quieter than the built-in filter. They now match it.
 - THD coefficient and measured sample rate accesses no longer interleave between programs.
 
 ## [0.3.0] - 2026-12-03

@@ -1,12 +1,10 @@
 # Custom oversampling filters
 
-**Status: experimental. The load path works; the sound is not yet checked.** On 2026-12-02
-`sharp-44` and `nos-44` loaded on the board (kernel 6.18.65, driver `dcb7b00`) in about
-0.4 s each with no errors, and toggling the switch during a load left it consistent. No
-audio has been played through a custom filter yet. The datasheet does not
-say how a coefficient is scaled or how the 8x upsampling is split between the two stages,
-so the filters below rest on three assumptions that still have to be confirmed by
-listening and measuring. Until then, load them at a low volume.
+**Status: experimental. Loading works and the level of `sharp-44` is measured; the roll-off
+and phase are not checked.** On 2026-12-02 `sharp-44` and `nos-44` loaded on the board (kernel
+6.18.65) in about 0.4 s each. On 2026-12-17 `sharp-44` played a 1 kHz tone at the same level as
+the built-in filter (assumption A2). The datasheet does not say how the 8x upsampling is split
+between the two stages, so A1 and A3 still have to be confirmed. Load filters at a low volume.
 
 ## The filters
 
@@ -41,20 +39,28 @@ plays the 1 kHz tone.
 | | Assumption | How to test | Result |
 |---|---|---|---|
 | A1 | Stage 1 is 2x with 128 taps stored in full; stage 2 is 4x with the first 14 of 28 taps stored and mirrored | Compare the level of a high tone (18 and 20 kHz) with the built-in filter; noise or tearing means the split is wrong | not tested |
-| A2 | 24-bit signed, 0x7FFFFF = 1.0, taps summing to the factor give unity gain | Play 1 kHz at -20 dBFS, read AC millivolts at an RCA socket with the built-in filter, then with `nos` and `apodizing`. They should match within 0.5 dB. If not, rerun `firgen -gain` | not tested |
+| A2 | 24-bit signed, 0x7FFFFF = 1.0, taps summing to the factor give unity gain | Play 1 kHz at -20 dBFS, read AC millivolts at an RCA socket with the built-in filter, then with `nos` and `apodizing`. They should match within 0.5 dB. If not, rerun `firgen -gain` | confirmed with `sharp-44`, see below |
 | A3 | Stage 1 index 0 is the oldest impulse sample | Only matters for `minphase`. A reversed order would put the ringing before the peak. Cannot be told with a multimeter | not tested |
 
-The generated scripts use `-gain -12` dB per stage as a first guess. If the chip's
-convention is a tap sum of 1 per stage, the first load comes out 6 dB quiet; if it is the
-sum-equals-factor convention I assumed, it comes out 12 dB quiet. Either way it errs quiet,
-not loud, so a first load should not be harmful. The level test in A2 then sets the real
-gain (expect to raise it by 6 or 12 dB).
+### Level measurement, 2026-12-17
 
-Change the gain with `go run ./tools/firgen -gain <dB> -out filters`.
+`sharp-44`, 1 kHz at -6 dBFS, volume -20 dB, AC millivolts at the RCA sockets (both channels
+read the same within 1 mV):
+
+| Filter | `-gain` per stage | Reading |
+|---|---|---|
+| Built-in (fast roll-off) | | 152 to 153 mV |
+| Custom | -12 | 9 mV (-24.5 dB) |
+| Custom | 0 | 171 mV (+1.0 dB) |
+| Custom | -0.5 | 152 mV |
+
+The gain applies to both stages, so the total is twice the value. The scripts now use
+`-gain -0.5`, which matches the built-in filter and leaves no coefficient clipped. Change it
+with `go run ./tools/firgen -gain <dB> -out filters`.
 
 ## What this does not claim
 
-Nothing here has been measured on the board. The response numbers above are the model's,
+Only the 1 kHz level of `sharp-44` has been measured. The response numbers above are the model's,
 and they are only as good as assumptions A1 to A3. The multimeter test checks level at a
 low frequency; it cannot check the roll-off shape above a few kHz or the phase behaviour.
 A recording with a spectrum analyser would, and is the proper test.
