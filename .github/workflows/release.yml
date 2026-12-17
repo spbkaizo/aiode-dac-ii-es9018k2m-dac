@@ -39,7 +39,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
-          go-version-file: tools/firgen/go.mod
+          go-version-file: tools/dacctl/go.mod
       - uses: actions/download-artifact@v8
         with:
           name: deb
