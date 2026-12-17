@@ -1,0 +1,17 @@
+[Unit]
+Description=ES9018K2M web control page
+After=sound.target network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/dacctl web
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+SupplementaryGroups=audio
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

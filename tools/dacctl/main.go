@@ -22,6 +22,7 @@ const usage = `usage: dacctl [-card name] <command>
   preset vendor|default      sound settings of the board maker's driver, or the chip's own
   tone [-freq Hz] [-db dBFS] [-rate Hz] [-seconds n]
                              play a sine wave, for measurements
+  web                        control page for a browser, for phones too
   ir                         act on volume and mute keys from the IR receiver
 `
 
@@ -75,6 +76,11 @@ func (a app) run(args []string) error {
 		return a.preset(rest)
 	case "tone":
 		return a.tone(rest)
+	case "web":
+		if len(rest) != 0 {
+			return errUsage
+		}
+		return a.serveWeb()
 	case "ir":
 		return a.ir()
 	}

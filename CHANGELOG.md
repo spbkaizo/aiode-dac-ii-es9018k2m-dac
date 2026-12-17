@@ -5,6 +5,9 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `dacctl web` and `es9018k2m-web.service`: a control page for a browser, off by default.
+
 ### Changed
 - The driver refuses playback below 352.8 kHz while "Oversampling Filter Switch" is off.
 
