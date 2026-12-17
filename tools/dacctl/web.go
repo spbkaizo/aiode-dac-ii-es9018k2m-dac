@@ -61,7 +61,10 @@ func (a app) serveWeb() error {
 	if err != nil {
 		return err
 	}
-	w := &web{app: a, maxDB: maxDB, hosts: []string{"localhost", name, name + ".local"}}
+	hosts := []string{"localhost", name, name + ".local"}
+	// Other names this machine is known by, such as its full DNS name
+	hosts = append(hosts, strings.Fields(strings.ReplaceAll(conf["web_hosts"], ",", " "))...)
+	w := &web{app: a, maxDB: maxDB, hosts: hosts}
 	server := &http.Server{
 		Addr:         listen,
 		Handler:      w.handler(),

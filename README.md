@@ -76,7 +76,7 @@ set by default.
 **Web page:** status, volume, filters and presets from a browser. It is off until you run
 `sudo systemctl enable --now es9018k2m-web`, and then listens on `127.0.0.1:8032`. To use it
 from a phone, set `web_listen = 0.0.0.0:8032` in `/etc/es9018k2m/dacctl.conf`, restart the
-service and open `http://<hostname>.local:8032`. **It has no login:** anyone on that network
+service and open `http://<hostname>.local:8032`. To use another DNS name, add it to `web_hosts`. **It has no login:** anyone on that network
 can change the settings, so use it only on a network you trust. The page will not set the
 volume above -6 dB (`web_max_db`); other programs are not limited by this.
 
