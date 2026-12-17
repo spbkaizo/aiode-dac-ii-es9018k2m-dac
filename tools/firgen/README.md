@@ -12,7 +12,7 @@ first: the coefficient scaling and the stage split are assumptions, not document
 | Option | Default | Meaning |
 |---|---|---|
 | `-rate` | 44100 | Input rate family: 44100 (44.1, 88.2, 176.4 kHz) or 48000 (48, 96, 192 kHz) |
-| `-gain` | -12 | Gain in dB applied to both stages. Raise it after the level test in `docs/filters.md` |
+| `-gain` | -0.5 | Gain in dB applied to each of the two stages; the default matches the built-in level (`docs/filters.md`) |
 | `-out` | `filters` | Output directory |
 
 It writes one script per filter (`apodizing`, `sharp`, `minphase`, `nos`) and prints the

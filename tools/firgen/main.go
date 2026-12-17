@@ -42,7 +42,7 @@ exec amixer -q -c "$C" cset name='Custom Filter Switch' on
 
 func main() {
 	rate := flag.Int("rate", 44100, "input rate family: 44100 or 48000")
-	gainDB := flag.Float64("gain", -12, "gain in dB applied to both stages (see docs/filters.md)")
+	gainDB := flag.Float64("gain", -0.5, "gain in dB applied to both stages (see docs/filters.md)")
 	out := flag.String("out", "filters", "output directory")
 	flag.Parse()
 	if *rate != 44100 && *rate != 48000 {
